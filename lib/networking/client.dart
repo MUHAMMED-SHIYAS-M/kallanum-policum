@@ -39,6 +39,8 @@ class GameClient {
     try {
       final socket = await Socket.connect(hostIp, port, timeout: timeout);
       socket.setOption(SocketOption.tcpNoDelay, true);
+      // Prevent unhandled async SocketException when peer closes mid-write.
+      socket.done.catchError((_) {});
       _socket = socket;
       _joinCompleter = Completer<bool>();
 

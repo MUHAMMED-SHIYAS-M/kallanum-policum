@@ -68,6 +68,7 @@ void main() {
         roomCode: '9999',
       ),
       isTrue,
+      reason: client1.lastError,
     );
     expect(
       await client2.connect(
@@ -78,6 +79,7 @@ void main() {
         roomCode: '9999',
       ),
       isTrue,
+      reason: client2.lastError,
     );
     expect(
       await client3.connect(
@@ -88,6 +90,7 @@ void main() {
         roomCode: '9999',
       ),
       isTrue,
+      reason: client3.lastError,
     );
 
     expect(engine.room.players.length, 4);

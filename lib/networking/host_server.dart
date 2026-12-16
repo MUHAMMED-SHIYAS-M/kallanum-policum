@@ -42,7 +42,7 @@ class HostServer {
       _server = await ServerSocket.bind(
         InternetAddress.anyIPv4,
         port,
-        shared: true,
+        shared: port != 0,
       );
     } catch (_) {
       // Fallback to OS-assigned port if default port is busy.
@@ -60,6 +60,8 @@ class HostServer {
     try {
       socket.setOption(SocketOption.tcpNoDelay, true);
     } catch (_) {}
+    // Prevent unhandled async SocketException when writing to a closing socket.
+    socket.done.catchError((_) {});
 
     final session = _ClientSession(socket);
     _sessions[socket] = session;
