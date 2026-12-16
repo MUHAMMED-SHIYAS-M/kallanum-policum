@@ -15,13 +15,22 @@ class _ClientSession {
   _ClientSession(this.socket);
 }
 
-/// Authoritative TCP server running on the Host Android phone.
+/// Authoritative TCP server running on the Host Android phone with
+/// session token binding, bounded frame decoding, and strict auth checks.
 class HostServer {
+  static const int maxConcurrentConnections = 32;
+  static const int maxLineBytes = 16384;
+
   ServerSocket? _server;
   final Map<Socket, _ClientSession> _sessions = {};
+  final Map<String, String> _playerTokens = {};
 
-  final void Function(String playerId, String playerName, String roomCode,
-      void Function({required bool accepted, String? reason}) reply)? onJoinRequest;
+  final void Function(
+    String playerId,
+    String playerName,
+    String roomCode,
+    void Function({required bool accepted, String? reason}) reply,
+  )? onJoinRequest;
   final void Function(String playerId)? onPlayerViewedRole;
   final void Function(String playerId, String suspectedPlayerId)? onPoliceGuess;
   final void Function(String playerId)? onPlayerDisconnected;
@@ -57,6 +66,13 @@ class HostServer {
   }
 
   void _handleIncomingConnection(Socket socket) {
+    if (_sessions.length >= maxConcurrentConnections) {
+      try {
+        socket.destroy();
+      } catch (_) {}
+      return;
+    }
+
     try {
       socket.setOption(SocketOption.tcpNoDelay, true);
     } catch (_) {}
@@ -66,29 +82,78 @@ class HostServer {
     final session = _ClientSession(socket);
     _sessions[socket] = session;
 
-    session.subscription = utf8.decoder
-        .bind(socket)
-        .transform(const LineSplitter())
-        .listen(
-          (line) => _handleMessage(session, line),
-          onError: (_) => _closeSession(session),
-          onDone: () => _closeSession(session),
-          cancelOnError: true,
-        );
+    session.subscription = _boundedLines(socket).listen(
+      (line) => _handleMessage(session, line),
+      onError: (_) => _closeSession(session),
+      onDone: () => _closeSession(session),
+      cancelOnError: true,
+    );
+  }
+
+  Stream<String> _boundedLines(Socket socket) async* {
+    final buffer = <int>[];
+    await for (final chunk in socket) {
+      for (final byte in chunk) {
+        if (byte == 0x0A) {
+          yield utf8.decode(buffer, allowMalformed: false);
+          buffer.clear();
+        } else if (byte != 0x0D) {
+          buffer.add(byte);
+          if (buffer.length > maxLineBytes) {
+            throw const FormatException('Incoming message exceeds max size');
+          }
+        }
+      }
+    }
+    if (buffer.isNotEmpty) {
+      yield utf8.decode(buffer, allowMalformed: false);
+    }
+  }
+
+  String _sanitizePlayerName(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '').trim();
+    if (cleaned.isEmpty) return 'Player';
+    return cleaned.length > 28 ? cleaned.substring(0, 28) : cleaned;
   }
 
   void _handleMessage(_ClientSession session, String rawLine) {
     if (rawLine.trim().isEmpty) return;
     try {
-      final msg = jsonDecode(rawLine) as Map<String, dynamic>;
-      final type = msg['type'] as String?;
+      final decoded = jsonDecode(rawLine);
+      if (decoded is! Map<String, dynamic>) return;
+      final type = decoded['type'] as String?;
 
       switch (type) {
         case 'join':
-          final playerId = msg['playerId'] as String? ?? '';
-          final playerName = msg['playerName'] as String? ?? 'Player';
-          final roomCode = msg['roomCode'] as String? ?? '';
-          if (playerId.isEmpty) return;
+          // Reject duplicate join attempts on an already-authenticated socket.
+          if (session.playerId != null) return;
+
+          final playerId = (decoded['playerId'] as String? ?? '').trim();
+          final playerName =
+              _sanitizePlayerName(decoded['playerName'] as String? ?? '');
+          final roomCode = (decoded['roomCode'] as String? ?? '').trim();
+          final authToken = (decoded['authToken'] as String? ?? '').trim();
+
+          if (playerId.isEmpty || playerId.length > 64 || authToken.length < 16) {
+            _sendToSession(session, {
+              'type': 'join_ack',
+              'accepted': false,
+              'reason': 'Invalid client credentials',
+            });
+            _closeSession(session);
+            return;
+          }
+
+          final boundToken = _playerTokens[playerId];
+          if (boundToken != null && boundToken != authToken) {
+            _sendToSession(session, {
+              'type': 'join_ack',
+              'accepted': false,
+              'reason': 'Player session already claimed',
+            });
+            _closeSession(session);
+            return;
+          }
 
           onJoinRequest?.call(
             playerId,
@@ -96,6 +161,7 @@ class HostServer {
             roomCode,
             ({required bool accepted, String? reason}) {
               if (accepted) {
+                _playerTokens[playerId] = authToken;
                 session.playerId = playerId;
                 _sendToSession(session, {
                   'type': 'join_ack',
@@ -115,16 +181,16 @@ class HostServer {
           break;
 
         case 'viewed_role':
-          final playerId = session.playerId ?? (msg['playerId'] as String?);
-          if (playerId != null) {
-            onPlayerViewedRole?.call(playerId);
-          }
+          final playerId = session.playerId;
+          if (playerId == null) return;
+          onPlayerViewedRole?.call(playerId);
           break;
 
         case 'police_guess':
-          final playerId = session.playerId ?? (msg['playerId'] as String?);
-          final suspectedId = msg['suspectedPlayerId'] as String?;
-          if (playerId != null && suspectedId != null) {
+          final playerId = session.playerId;
+          if (playerId == null) return;
+          final suspectedId = decoded['suspectedPlayerId'] as String?;
+          if (suspectedId != null && suspectedId.isNotEmpty) {
             onPoliceGuess?.call(playerId, suspectedId);
           }
           break;
@@ -134,7 +200,9 @@ class HostServer {
           break;
 
         case 'ping':
-          _sendToSession(session, {'type': 'pong'});
+          if (session.playerId != null) {
+            _sendToSession(session, {'type': 'pong'});
+          }
           break;
       }
     } catch (_) {}
@@ -197,6 +265,7 @@ class HostServer {
       } catch (_) {}
     }
     _sessions.clear();
+    _playerTokens.clear();
     await _server?.close();
     _server = null;
   }

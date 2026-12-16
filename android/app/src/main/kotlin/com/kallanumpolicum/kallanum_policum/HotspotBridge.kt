@@ -626,8 +626,21 @@ class HotspotBridge(private val activity: Activity) :
             return
         }
         val apkFile = File(filePath)
-        if (!apkFile.exists()) {
-            result.error("FILE_NOT_FOUND", "APK file not found", null)
+        val canonicalApk = try {
+            apkFile.canonicalPath
+        } catch (e: Exception) {
+            result.error("INVALID_PATH", "Cannot resolve APK path", null)
+            return
+        }
+        val allowedRoots = listOfNotNull(
+            appContext.cacheDir?.canonicalPath,
+            appContext.externalCacheDir?.canonicalPath
+        )
+        val insideCache = allowedRoots.any { root ->
+            canonicalApk.startsWith("$root${File.separator}")
+        }
+        if (!insideCache || !apkFile.exists()) {
+            result.error("FILE_NOT_FOUND", "APK file not found in app cache", null)
             return
         }
 

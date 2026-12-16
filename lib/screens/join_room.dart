@@ -106,6 +106,17 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
 
     final ip = _ipCtrl.text.trim();
     if (ip.isEmpty) return;
+    if (code.isEmpty) {
+      final isMl = ref.read(appPreferencesProvider).language == AppLanguage.ml;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isMl ? 'ദയവായി 4-അക്ക റൂം കോഡ് നൽകുക' : 'Please enter the 4-digit Room Code',
+          ),
+        ),
+      );
+      return;
+    }
     await _connectToRoom(hostIp: ip, roomCode: code);
   }
 

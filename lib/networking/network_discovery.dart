@@ -191,22 +191,28 @@ class NetworkDiscovery {
           final json = jsonDecode(utf8.decode(datagram.data))
               as Map<String, dynamic>;
           if (json['app'] != 'kallanum_policum') return;
-          final advertisedIp = json['hostIp'] as String?;
-          final senderIp = datagram.address.address;
-          final effectiveIp =
-              (advertisedIp != null && advertisedIp.isNotEmpty && advertisedIp != '0.0.0.0')
-                  ? advertisedIp
-                  : senderIp;
-          final port =
-              (json['port'] as num?)?.toInt() ?? AppConstants.tcpPort;
+          // Trust the actual UDP packet source IP rather than self-reported JSON.
+          final effectiveIp = datagram.address.address;
+          final rawPort = (json['port'] as num?)?.toInt() ?? AppConstants.tcpPort;
+          if (rawPort <= 0 || rawPort > 65535) return;
+          String clampStr(Object? val, String fallback, int max) {
+            final s = (val as String? ?? fallback)
+                .replaceAll(RegExp(r'[\x00-\x1F\x7F]'), '')
+                .trim();
+            if (s.isEmpty) return fallback;
+            return s.length > max ? s.substring(0, max) : s;
+          }
+
           final room = DiscoveredRoom(
-            roomCode: json['roomCode'] as String? ?? '',
-            roomName: json['roomName'] as String? ?? 'Kallanum Policum',
-            hostName: json['hostName'] as String? ?? 'Host',
+            roomCode: clampStr(json['roomCode'], '', 12),
+            roomName: clampStr(json['roomName'], 'Kallanum Policum', 40),
+            hostName: clampStr(json['hostName'], 'Host', 28),
             hostIp: effectiveIp,
-            port: port,
-            playerCount: (json['playerCount'] as num?)?.toInt() ?? 1,
-            maxPlayers: (json['maxPlayers'] as num?)?.toInt() ?? 10,
+            port: rawPort,
+            playerCount:
+                ((json['playerCount'] as num?)?.toInt() ?? 1).clamp(1, 50),
+            maxPlayers:
+                ((json['maxPlayers'] as num?)?.toInt() ?? 10).clamp(4, 50),
             lastSeen: DateTime.now(),
             source: 'udp',
           );

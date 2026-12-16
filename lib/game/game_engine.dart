@@ -162,6 +162,12 @@ class GameEngine {
     if (actingPlayerId == suspectedPlayerId) {
       return false;
     }
+    final validSuspect =
+        _room.players.any((p) => p.id == suspectedPlayerId) &&
+            _currentAssignments.containsKey(suspectedPlayerId);
+    if (!validSuspect) {
+      return false;
+    }
     _resolveRound(suspectedPlayerId: suspectedPlayerId, timedOut: false);
     return true;
   }

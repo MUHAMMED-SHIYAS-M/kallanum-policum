@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/app_constants.dart';
@@ -10,20 +11,23 @@ class AppUpdateInfo {
   final String versionLabel;
   final String apkDownloadUrl;
   final String releaseNotes;
+  final String? expectedSha256;
 
   const AppUpdateInfo({
     required this.versionLabel,
     required this.apkDownloadUrl,
     required this.releaseNotes,
+    this.expectedSha256,
   });
 }
 
-/// Offline-safe GitHub Releases updater.
-/// Silently returns null when offline or unconfigured so local Wi-Fi play is never blocked.
+/// Offline-safe GitHub Releases updater with HTTPS host allowlisting,
+/// size bounds, and optional SHA-256 verification.
 class AppUpdater {
   AppUpdater._();
   static final AppUpdater instance = AppUpdater._();
 
+  static const int maxApkBytes = 200 * 1024 * 1024;
   static const MethodChannel _channel =
       MethodChannel('com.kallanumpolicum/hotspot');
 
@@ -31,6 +35,16 @@ class AppUpdater {
       AppConstants.githubOwner.isNotEmpty &&
       AppConstants.githubOwner != 'YOUR_GITHUB_USERNAME' &&
       AppConstants.githubRepo.isNotEmpty;
+
+  static bool isAllowedGithubAssetUrl(String rawUrl) {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host == 'github.com' ||
+        host.endsWith('.github.com') ||
+        host == 'githubusercontent.com' ||
+        host.endsWith('.githubusercontent.com');
+  }
 
   Future<AppUpdateInfo?> checkForUpdate() async {
     if (!isConfigured) return null;
@@ -66,11 +80,19 @@ class AppUpdater {
 
       final assets = json['assets'] as List<dynamic>? ?? const [];
       String? apkUrl;
+      String? expectedSha256;
       for (final item in assets) {
         final map = item as Map<String, dynamic>;
         final name = (map['name'] as String? ?? '').toLowerCase();
-        if (name.endsWith('.apk')) {
-          apkUrl = map['browser_download_url'] as String?;
+        final candidateUrl = map['browser_download_url'] as String?;
+        if (name.endsWith('.apk') &&
+            candidateUrl != null &&
+            isAllowedGithubAssetUrl(candidateUrl)) {
+          apkUrl = candidateUrl;
+          final rawDigest = map['digest'] as String?;
+          if (rawDigest != null && rawDigest.startsWith('sha256:')) {
+            expectedSha256 = rawDigest.substring(7).trim().toLowerCase();
+          }
           break;
         }
       }
@@ -80,6 +102,7 @@ class AppUpdater {
         versionLabel: tagName,
         apkDownloadUrl: apkUrl,
         releaseNotes: json['body'] as String? ?? '',
+        expectedSha256: expectedSha256,
       );
     } catch (_) {
       return null;
@@ -88,12 +111,16 @@ class AppUpdater {
     }
   }
 
-  /// Downloads the APK to app cache and launches Android's package installer.
+  /// Downloads the APK to app cache, verifies size/SHA-256, and launches Android's installer.
   /// Returns `'LAUNCHED'`, `'PERMISSION_NEEDED'`, or `'ERROR'`.
   Future<String> downloadAndInstall(
     AppUpdateInfo update, {
     void Function(double progress)? onProgress,
   }) async {
+    if (!isAllowedGithubAssetUrl(update.apkDownloadUrl)) {
+      return 'ERROR';
+    }
+
     HttpClient? client;
     try {
       final versionInfo =
@@ -112,19 +139,36 @@ class AppUpdater {
       req.headers.set(HttpHeaders.userAgentHeader, 'KallanumPolicumUpdater');
       final res = await req.close();
       if (res.statusCode != 200) return 'ERROR';
+      if (res.contentLength > maxApkBytes) return 'ERROR';
 
       final total = res.contentLength;
       int received = 0;
       final sink = file.openWrite();
-      await for (final chunk in res) {
-        sink.add(chunk);
-        received += chunk.length;
-        if (total > 0) {
-          onProgress?.call((received / total).clamp(0.0, 1.0));
+      try {
+        await for (final chunk in res) {
+          received += chunk.length;
+          if (received > maxApkBytes) {
+            await sink.close();
+            if (await file.exists()) await file.delete();
+            return 'ERROR';
+          }
+          sink.add(chunk);
+          if (total > 0) {
+            onProgress?.call((received / total).clamp(0.0, 1.0));
+          }
+        }
+        await sink.flush();
+      } finally {
+        await sink.close();
+      }
+
+      if (update.expectedSha256 != null && update.expectedSha256!.isNotEmpty) {
+        final actualDigest = await sha256.bind(file.openRead()).first;
+        if (actualDigest.toString().toLowerCase() != update.expectedSha256) {
+          if (await file.exists()) await file.delete();
+          return 'ERROR';
         }
       }
-      await sink.flush();
-      await sink.close();
 
       final result = await _channel.invokeMethod<String>(
         'installApk',
@@ -171,7 +215,9 @@ class AppUpdater {
     final nums = raw.split('.');
     return List.generate(
       3,
-      (i) => i < nums.length ? (int.tryParse(nums[i].replaceAll(RegExp(r'[^0-9]'), '')) ?? 0) : 0,
+      (i) => i < nums.length
+          ? (int.tryParse(nums[i].replaceAll(RegExp(r'[^0-9]'), '')) ?? 0)
+          : 0,
     );
   }
 }

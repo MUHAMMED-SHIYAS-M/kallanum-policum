@@ -231,8 +231,12 @@ class GameSessionNotifier extends StateNotifier<GameSessionState> {
           return;
         }
         final room = engine.room;
-        if (code.isNotEmpty && code != room.roomCode) {
-          reply(accepted: false, reason: 'Invalid room code');
+        if (code.isEmpty || code != room.roomCode) {
+          reply(accepted: false, reason: 'Invalid or missing room code');
+          return;
+        }
+        if (playerId == _localPlayerId) {
+          reply(accepted: false, reason: 'Cannot impersonate host');
           return;
         }
         if (room.phase != GamePhase.lobby &&

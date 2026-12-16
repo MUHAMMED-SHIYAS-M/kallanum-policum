@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import '../core/constants/app_constants.dart';
 import '../models/game_role.dart';
@@ -13,6 +14,7 @@ class GameClient {
   Timer? _heartbeatTimer;
   Completer<bool>? _joinCompleter;
   String? _joinError;
+  late final String _sessionToken = _generateSessionToken();
 
   final void Function(GameRoom room, GameRole? myRole)? onRoomState;
   final void Function(String reason)? onDisconnected;
@@ -25,12 +27,18 @@ class GameClient {
   bool get isConnected => _socket != null;
   String? get lastError => _joinError;
 
+  static String _generateSessionToken() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    return base64UrlEncode(bytes);
+  }
+
   Future<bool> connect({
     required String hostIp,
     required int port,
     required String playerId,
     required String playerName,
-    String roomCode = '',
+    required String roomCode,
     Duration timeout = const Duration(seconds: 6),
   }) async {
     await disconnect(notify: false);
@@ -59,6 +67,7 @@ class GameClient {
         'playerId': playerId,
         'playerName': playerName,
         'roomCode': roomCode,
+        'authToken': _sessionToken,
       });
 
       _heartbeatTimer = Timer.periodic(AppConstants.heartbeatInterval, (_) {
