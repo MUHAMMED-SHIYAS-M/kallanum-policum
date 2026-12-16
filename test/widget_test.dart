@@ -13,6 +13,7 @@ void main() {
     expect(find.text('കള്ളനും പോലീസും'), findsOneWidget);
     expect(find.text('റൂം തുടങ്ങുക (ഹോസ്റ്റ്)'), findsOneWidget);
     expect(find.text('റൂമിൽ ചേരുക'), findsOneWidget);
+    expect(find.text('CREATED BY SHIYAS'), findsOneWidget);
 
     await tester.tap(find.text('മലയാളം / EN'));
     await tester.pumpAndSettle();
