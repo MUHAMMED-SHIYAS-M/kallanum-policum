@@ -72,7 +72,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   '${item.playedAt.day}/${item.playedAt.month}/${item.playedAt.year}';
               return Card(
                 child: ExpansionTile(
-                  leading: const Text('🏆', style: TextStyle(fontSize: 28)),
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.royalGold.withValues(alpha: 0.16),
+                      border: Border.all(
+                        color: AppTheme.royalGold.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.emoji_events_rounded,
+                      color: AppTheme.royalGold,
+                      size: 22,
+                    ),
+                  ),
                   title: Text(
                     '${item.roomName} · ${item.winnerName}',
                     style: const TextStyle(fontWeight: FontWeight.w700),

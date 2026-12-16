@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
+import '../core/utils/app_updater.dart';
 import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
+import '../models/game_role.dart';
 import '../widgets/how_to_play_sheet.dart';
+import '../widgets/role_emblem.dart';
 
 /// Home screen with player profile, language switcher, and Host / Join entry points.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -19,6 +22,40 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final TextEditingController _nameController = TextEditingController();
   bool _syncedInitialName = false;
+  AppUpdateInfo? _availableUpdate;
+  double? _downloadProgress;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkForUpdatesQuietly();
+  }
+
+  Future<void> _checkForUpdatesQuietly() async {
+    final update = await AppUpdater.instance.checkForUpdate();
+    if (mounted && update != null) {
+      setState(() => _availableUpdate = update);
+    }
+  }
+
+  Future<void> _startUpdate(AppStrings s) async {
+    final update = _availableUpdate;
+    if (update == null || _downloadProgress != null) return;
+    setState(() => _downloadProgress = 0.0);
+    final outcome = await AppUpdater.instance.downloadAndInstall(
+      update,
+      onProgress: (p) {
+        if (mounted) setState(() => _downloadProgress = p);
+      },
+    );
+    if (!mounted) return;
+    setState(() => _downloadProgress = null);
+    if (outcome == 'PERMISSION_NEEDED') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.installPermissionPrompt)),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -149,27 +186,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
+                    width: 108,
+                    height: 108,
                     decoration: BoxDecoration(
-                      color: AppTheme.royalGold.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(26),
                       border: Border.all(
-                        color: AppTheme.royalGold.withValues(alpha: 0.4),
+                        color: AppTheme.royalGold.withValues(alpha: 0.75),
+                        width: 2,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.royalGold.withValues(alpha: 0.25),
+                          blurRadius: 24,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    child: const Text(
-                      '👑  🏛️  👮  🕵️',
-                      style: TextStyle(fontSize: 22, letterSpacing: 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Text(
                   s.appTitle,
                   textAlign: TextAlign.center,
@@ -178,20 +223,109 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         letterSpacing: 0.3,
                       ),
                 ),
-                if (s.isMl)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Text(
-                      'KALLANUM POLICUM',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        letterSpacing: 3.2,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textSecondary,
+                const Padding(
+                  padding: EdgeInsets.only(top: 4),
+                  child: Text(
+                    'KALLAN & POLICE',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 3.0,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardDark.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(
+                        color: AppTheme.royalGold.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (int i = 0; i < 4; i++) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          RoleEmblem(
+                            role: GameRole.defaultMandatoryRoles()[i],
+                            size: 34,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                if (_availableUpdate != null) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: AppTheme.emerald.withValues(alpha: 0.14),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.system_update_rounded,
+                                color: AppTheme.emerald,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  s.updateAvailableTitle,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.emerald,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.close_rounded, size: 18),
+                                onPressed: () =>
+                                    setState(() => _availableUpdate = null),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            _downloadProgress != null
+                                ? '${s.downloadingUpdate} ${(_downloadProgress! * 100).round()}%'
+                                : s.updateAvailableBody(
+                                    _availableUpdate!.versionLabel,
+                                  ),
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          const SizedBox(height: 10),
+                          if (_downloadProgress != null)
+                            LinearProgressIndicator(
+                              value: _downloadProgress,
+                              color: AppTheme.emerald,
+                            )
+                          else
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTheme.emerald,
+                                foregroundColor: Colors.black,
+                              ),
+                              onPressed: () => _startUpdate(s),
+                              icon: const Icon(Icons.download_rounded),
+                              label: Text(s.updateNowBtn),
+                            ),
+                        ],
                       ),
                     ),
                   ),
+                ],
                 const SizedBox(height: 10),
                 Text(
                   s.appSubtitle,

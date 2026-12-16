@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
 import '../models/game_role.dart';
+import 'role_emblem.dart';
 
 /// Dialog allowing the Host to create or edit a character's names, emoji, and points.
 class CustomRoleDialog extends StatefulWidget {
@@ -34,7 +35,18 @@ class CustomRoleDialog extends StatefulWidget {
 }
 
 class _CustomRoleDialogState extends State<CustomRoleDialog> {
-  static const _emojis = ['🛡️', '⚔️', '👁️', '🎖️', '🏹', '📜', '💎', '🎭', '🦅', '🗡️'];
+  static const _iconKeys = [
+    'shield',
+    'sword',
+    'eye',
+    'medal',
+    'gem',
+    'scroll',
+    'bow',
+    'eagle',
+    'dagger',
+    'spark',
+  ];
 
   late final TextEditingController _nameEnCtrl;
   late final TextEditingController _nameMlCtrl;
@@ -49,7 +61,7 @@ class _CustomRoleDialogState extends State<CustomRoleDialog> {
     _nameMlCtrl = TextEditingController(text: role?.nameMl ?? '');
     _pointsCtrl =
         TextEditingController(text: (role?.points ?? 250).toString());
-    _selectedEmoji = role?.emoji ?? '🛡️';
+    _selectedEmoji = role?.emoji ?? 'shield';
   }
 
   @override
@@ -83,26 +95,32 @@ class _CustomRoleDialogState extends State<CustomRoleDialog> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _emojis.map((emoji) {
-                  final selected = emoji == _selectedEmoji;
+                children: _iconKeys.map((key) {
+                  final selected = key == _selectedEmoji;
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedEmoji = emoji),
+                    onTap: () => setState(() => _selectedEmoji = key),
                     child: Container(
-                      width: 42,
-                      height: 42,
+                      width: 46,
+                      height: 46,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected
-                            ? AppTheme.royalGold.withValues(alpha: 0.2)
+                            ? AppTheme.royalGold.withValues(alpha: 0.16)
                             : AppTheme.surfaceDark,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: selected
                               ? AppTheme.royalGold
                               : AppTheme.cardBorder,
                         ),
                       ),
-                      child: Text(emoji, style: const TextStyle(fontSize: 22)),
+                      child: RoleEmblem(
+                        iconKey: key,
+                        accentColor:
+                            selected ? AppTheme.royalGold : AppTheme.emerald,
+                        size: 34,
+                        showBorder: false,
+                      ),
                     ),
                   );
                 }).toList(),

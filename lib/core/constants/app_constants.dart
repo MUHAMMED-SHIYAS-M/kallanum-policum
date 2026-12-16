@@ -1,4 +1,4 @@
-/// Application-wide networking, gameplay, and UI constants.
+/// Application-wide networking, gameplay, and update constants.
 class AppConstants {
   AppConstants._();
 
@@ -16,4 +16,9 @@ class AppConstants {
   static const Duration heartbeatInterval = Duration(seconds: 4);
   static const Duration discoveryInterval = Duration(seconds: 2);
   static const Duration roomStaleThreshold = Duration(seconds: 9);
+
+  /// Set these to your GitHub username and repository name to enable
+  /// automatic in-app update checks whenever a player has internet access.
+  static const String githubOwner = 'MUHAMMED-SHIYAS-M';
+  static const String githubRepo = 'kallanum-policum';
 }

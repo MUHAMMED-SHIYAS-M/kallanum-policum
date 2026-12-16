@@ -10,6 +10,7 @@ import '../game/game_session_provider.dart';
 import '../models/game_role.dart';
 import '../models/game_room.dart';
 import '../widgets/custom_role_dialog.dart';
+import '../widgets/role_emblem.dart';
 
 /// Multiplayer lobby where players gather and the Host configures characters & rules.
 class LobbyScreen extends ConsumerWidget {
@@ -560,7 +561,7 @@ class _RoleTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(role.emoji, style: const TextStyle(fontSize: 26)),
+          RoleEmblem(role: role, size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

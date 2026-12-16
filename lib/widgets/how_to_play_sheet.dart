@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
+import '../models/game_role.dart';
+import 'role_emblem.dart';
 
 /// Modal bottom sheet explaining offline Wi-Fi hotspot play and scoring rules.
 class HowToPlaySheet extends StatelessWidget {
@@ -60,11 +62,27 @@ class HowToPlaySheet extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: const [
-                  _RolePill('👑', 'രാജാവ് / Raja', '1000'),
-                  _RolePill('🏛️', 'മന്ത്രി / Manthri', '800'),
-                  _RolePill('👮', 'പോലീസ് / Police', '500'),
-                  _RolePill('🕵️', 'കള്ളൻ / Kallan', '0'),
+                children: [
+                  _RolePill(
+                    role: GameRole.defaultMandatoryRoles()[0],
+                    label: 'രാജാവ് / Raja',
+                    pts: '1000',
+                  ),
+                  _RolePill(
+                    role: GameRole.defaultMandatoryRoles()[1],
+                    label: 'മന്ത്രി / Manthri',
+                    pts: '800',
+                  ),
+                  _RolePill(
+                    role: GameRole.defaultMandatoryRoles()[2],
+                    label: 'പോലീസ് / Police',
+                    pts: '500',
+                  ),
+                  _RolePill(
+                    role: GameRole.defaultMandatoryRoles()[3],
+                    label: 'കള്ളൻ / Kallan',
+                    pts: '0',
+                  ),
                 ],
               ),
             ],
@@ -76,11 +94,15 @@ class HowToPlaySheet extends StatelessWidget {
 }
 
 class _RolePill extends StatelessWidget {
-  final String emoji;
+  final GameRole role;
   final String label;
   final String pts;
 
-  const _RolePill(this.emoji, this.label, this.pts);
+  const _RolePill({
+    required this.role,
+    required this.label,
+    required this.pts,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -91,9 +113,16 @@ class _RolePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppTheme.cardBorder),
       ),
-      child: Text(
-        '$emoji $label · $pts',
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          RoleEmblem(role: role, size: 28),
+          const SizedBox(width: 8),
+          Text(
+            '$label · $pts',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

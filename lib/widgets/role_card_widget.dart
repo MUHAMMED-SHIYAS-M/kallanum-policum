@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
 import '../models/game_role.dart';
+import 'role_emblem.dart';
 
 /// Interactive 3D flip card that privately reveals a player's secret role.
 class RoleCardWidget extends StatefulWidget {
@@ -215,11 +216,12 @@ class _RoleCardWidgetState extends State<RoleCardWidget>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            widget.role.emoji,
-            style: const TextStyle(fontSize: 74),
+          RoleEmblem(
+            role: widget.role,
+            accentColor: accent,
+            size: 102,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             widget.role.nameMl.isNotEmpty
                 ? widget.role.nameMl

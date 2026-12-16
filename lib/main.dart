@@ -57,7 +57,7 @@ class KallanumPolicumApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'കള്ളനും പോലീസും',
+      title: 'കള്ളനും പോലീസും-kallan & police',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: _router,

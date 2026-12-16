@@ -44,11 +44,11 @@ class LeaderboardCard extends StatelessWidget {
             ...List.generate(sorted.length, (index) {
               final player = sorted[index];
               final isMe = player.id == localPlayerId;
-              final medal = switch (index) {
-                0 => '🥇',
-                1 => '🥈',
-                2 => '🥉',
-                _ => '#${index + 1}',
+              final rankColor = switch (index) {
+                0 => AppTheme.royalGold,
+                1 => const Color(0xFFCBD5E1),
+                2 => const Color(0xFFD97706),
+                _ => AppTheme.textSecondary,
               };
 
               return Container(
@@ -66,14 +66,24 @@ class LeaderboardCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 34,
+                    Container(
+                      width: 28,
+                      height: 28,
+                      margin: const EdgeInsets.only(right: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: rankColor.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: rankColor.withValues(alpha: index < 3 ? 0.85 : 0.35),
+                        ),
+                      ),
                       child: Text(
-                        medal,
+                        '${index + 1}',
                         style: TextStyle(
-                          fontSize: index < 3 ? 20 : 14,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: rankColor,
                         ),
                       ),
                     ),

@@ -18,10 +18,24 @@ class AppStrings {
 
   bool get isMl => lang == AppLanguage.ml;
 
-  String get appTitle => isMl ? 'കള്ളനും പോലീസും' : 'Kallanum Policum';
+  String get appTitle =>
+      isMl ? 'കള്ളനും പോലീസും' : 'Kallanum Policum';
+  String get appFullBrand => 'കള്ളനും പോലീസും - kallan & police';
   String get appSubtitle => isMl
       ? 'ഇന്റർനെറ്റില്ലാതെ വൈ-ഫൈ ഹോട്ട്‌സ്‌പോട്ട് വഴി മൾട്ടിപ്ലെയർ ഗെയിം'
       : 'Offline Multiplayer over Local Wi-Fi Hotspot';
+
+  String get updateAvailableTitle =>
+      isMl ? 'പുതിയ അപ്‌ഡേറ്റ് ലഭ്യമാണ്!' : 'New Update Available!';
+  String updateAvailableBody(String version) => isMl
+      ? 'GitHub-ൽ പുതിയ പതിപ്പ് ($version) ലഭ്യമാണ്. ഇപ്പോൾ അപ്‌ഡേറ്റ് ചെയ്യണോ?'
+      : 'A newer version ($version) is available on GitHub. Update now?';
+  String get updateNowBtn => isMl ? 'അപ്‌ഡേറ്റ് ചെയ്യുക' : 'Update Now';
+  String get downloadingUpdate =>
+      isMl ? 'അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുന്നു...' : 'Downloading update...';
+  String get installPermissionPrompt => isMl
+      ? 'ഇൻസ്റ്റാൾ ചെയ്യാൻ "Allow from this source" ഓൺ ചെയ്ത് വീണ്ടും അപ്‌ഡേറ്റ് അമർത്തുക.'
+      : 'Please enable "Allow from this source" and tap Update again.';
 
   String get yourName => isMl ? 'നിങ്ങളുടെ പേര്' : 'Your Name';
   String get enterNameHint => isMl ? 'പേര് നൽകുക...' : 'Enter your name...';

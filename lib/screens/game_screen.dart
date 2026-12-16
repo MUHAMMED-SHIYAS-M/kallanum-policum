@@ -10,6 +10,7 @@ import '../models/game_role.dart';
 import '../models/game_room.dart';
 import '../models/player.dart';
 import '../widgets/leaderboard_card.dart';
+import '../widgets/role_emblem.dart';
 
 /// Common multiplayer game screen handling Police guessing, round reveal,
 /// scoring, and match podium.
@@ -263,7 +264,11 @@ class _PoliceGuessingSection extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Text('👮', style: TextStyle(fontSize: 40)),
+                const RoleEmblem(
+                  iconKey: 'police',
+                  accentColor: AppTheme.policeBlue,
+                  size: 56,
+                ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
@@ -336,16 +341,10 @@ class _PoliceGuessingSection extends ConsumerWidget {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  Container(
-                    width: 82,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppTheme.policeBlue.withValues(alpha: 0.16),
-                    ),
-                    child: const Center(
-                      child: Text('🕵️', style: TextStyle(fontSize: 42)),
-                    ),
+                  const RoleEmblem(
+                    iconKey: 'kallan',
+                    accentColor: AppTheme.policeBlue,
+                    size: 82,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -356,7 +355,7 @@ class _PoliceGuessingSection extends ConsumerWidget {
                   const SizedBox(height: 12),
                   if (myRole != null)
                     Chip(
-                      avatar: Text(myRole!.emoji),
+                      avatar: RoleEmblem(role: myRole!, size: 22),
                       label: Text(
                         '${myRole!.dualDisplayName()} · ${myRole!.points} pts',
                       ),
@@ -423,11 +422,12 @@ class _RoundResultSection extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              Text(
-                result.isPoliceCorrect ? '👮‍♂️✅' : '🕵️💨',
-                style: const TextStyle(fontSize: 44),
+              RoleEmblem(
+                iconKey: result.isPoliceCorrect ? 'police' : 'kallan',
+                accentColor: bannerColor,
+                size: 72,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
                 bannerTitle,
                 textAlign: TextAlign.center,
@@ -475,9 +475,10 @@ class _RoundResultSection extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          role?.emoji ?? '🎭',
-                          style: const TextStyle(fontSize: 24),
+                        RoleEmblem(
+                          role: role,
+                          iconKey: role?.emoji ?? 'shield',
+                          size: 40,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -587,8 +588,26 @@ class _MatchFinishedSection extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              const Text('🏆', style: TextStyle(fontSize: 56)),
-              const SizedBox(height: 10),
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppTheme.royalGold.withValues(alpha: 0.3),
+                      const Color(0xFF151F30),
+                    ],
+                  ),
+                  border: Border.all(color: AppTheme.royalGold, width: 2),
+                ),
+                child: const Icon(
+                  Icons.emoji_events_rounded,
+                  size: 44,
+                  color: AppTheme.royalGold,
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 strings.matchOverTitle,
                 style: Theme.of(context).textTheme.headlineMedium,

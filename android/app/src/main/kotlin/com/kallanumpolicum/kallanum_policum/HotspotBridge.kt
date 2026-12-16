@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
@@ -14,9 +15,11 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.nio.charset.StandardCharsets
@@ -76,6 +79,8 @@ class HotspotBridge(private val activity: Activity) :
             "unregisterNsdService" -> handleUnregisterNsdService(result)
             "startNsdDiscovery" -> handleStartNsdDiscovery(result)
             "stopNsdDiscovery" -> handleStopNsdDiscovery(result)
+            "getAppVersionInfo" -> handleGetAppVersionInfo(result)
+            "installApk" -> handleInstallApk(call, result)
             else -> result.notImplemented()
         }
     }
@@ -576,5 +581,67 @@ class HotspotBridge(private val activity: Activity) :
         mainHandler.post {
             eventSink?.success(payload)
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun handleGetAppVersionInfo(result: MethodChannel.Result) {
+        try {
+            val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+            val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                info.longVersionCode
+            } else {
+                info.versionCode.toLong()
+            }
+            val cacheDir = (appContext.externalCacheDir ?: appContext.cacheDir).absolutePath
+            result.success(
+                mapOf(
+                    "versionName" to (info.versionName ?: "1.0.0"),
+                    "versionCode" to versionCode,
+                    "cacheDir" to cacheDir
+                )
+            )
+        } catch (e: Exception) {
+            result.error("VERSION_ERROR", e.message, null)
+        }
+    }
+
+    private fun handleInstallApk(call: MethodCall, result: MethodChannel.Result) {
+        val filePath = call.argument<String>("filePath")
+        if (filePath.isNullOrBlank()) {
+            result.error("INVALID_PATH", "Missing APK file path", null)
+            return
+        }
+        val apkFile = File(filePath)
+        if (!apkFile.exists()) {
+            result.error("FILE_NOT_FOUND", "APK file not found", null)
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !appContext.packageManager.canRequestPackageInstalls()
+        ) {
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${appContext.packageName}")
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(settingsIntent)
+            result.success("PERMISSION_NEEDED")
+            return
+        }
+
+        val apkUri = FileProvider.getUriForFile(
+            appContext,
+            "${appContext.packageName}.fileprovider",
+            apkFile
+        )
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(apkUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        activity.startActivity(installIntent)
+        result.success("LAUNCHED")
     }
 }
