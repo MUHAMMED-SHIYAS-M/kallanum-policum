@@ -8,8 +8,10 @@ import '../core/utils/app_strings.dart';
 import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
 import '../networking/network_discovery.dart';
+import '../widgets/clay_widgets.dart';
+import 'qr_scanner_screen.dart';
 
-/// Client screen for discovering local Wi-Fi rooms via NSD/UDP or joining by IP/Code.
+/// Client screen for scanning Host Wi-Fi QR, discovering LAN rooms, or manual IP join.
 class JoinRoomScreen extends ConsumerStatefulWidget {
   const JoinRoomScreen({super.key});
 
@@ -35,6 +37,25 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
     _ipCtrl.dispose();
     _codeCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _scanHostQr(AppStrings s) async {
+    SoundManager.instance.playTap();
+    final outcome = await Navigator.of(context).push<WifiScanOutcome>(
+      MaterialPageRoute(builder: (_) => const QrScannerScreen()),
+    );
+    if (!mounted || outcome == null) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          outcome.connected
+              ? s.wifiConnectedMsg(outcome.ssid)
+              : s.wifiFallbackMsg(outcome.ssid),
+        ),
+      ),
+    );
+    await ref.read(gameSessionProvider.notifier).startRoomDiscovery();
   }
 
   Future<void> _connectToRoom({
@@ -107,60 +128,83 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.policeBlue.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppTheme.policeBlue.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.wifi_rounded, color: AppTheme.policeBlue),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        s.joinWifiHint,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textPrimary,
-                          height: 1.4,
+      body: ClayBackdrop(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClayContainer(
+                  tintColor: AppTheme.emerald,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: AppTheme.emerald,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.joinWifiHint,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.textPrimary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      ClayButton(
+                        color: AppTheme.emerald,
+                        deepColor: AppTheme.emeraldDeep,
+                        foregroundColor: const Color(0xFF041D12),
+                        onPressed: () => _scanHostQr(s),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.qr_code_scanner_rounded),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                s.scanQrBtn,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      s.nearbyRooms,
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
+                    if (session.isScanning)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppTheme.royalGold,
+                        ),
+                      ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 18),
-
-              // Discovered Rooms
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    s.nearbyRooms,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (session.isScanning)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (session.discoveredRooms.isEmpty)
-                Card(
-                  child: Padding(
+                const SizedBox(height: 10),
+                if (session.discoveredRooms.isEmpty)
+                  ClayContainer(
                     padding: const EdgeInsets.all(22),
                     child: Column(
                       children: [
@@ -187,54 +231,77 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                         ),
                       ],
                     ),
-                  ),
-                )
-              else
-                ...session.discoveredRooms.map((room) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
+                  )
+                else
+                  ...session.discoveredRooms.map((room) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: ClayContainer(
+                        tintColor: AppTheme.policeBlue,
+                        padding: const EdgeInsets.symmetric(
                           horizontal: 16,
-                          vertical: 8,
+                          vertical: 12,
                         ),
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              AppTheme.royalGold.withValues(alpha: 0.18),
-                          child: const Icon(
-                            Icons.meeting_room_rounded,
-                            color: AppTheme.royalGold,
-                          ),
-                        ),
-                        title: Text(
-                          room.roomName,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${room.hostName} · #${room.roomCode} · ${room.playerCount}/${room.maxPlayers}',
-                        ),
-                        trailing: FilledButton(
-                          onPressed: session.isConnecting
-                              ? null
-                              : () => _connectToRoom(
-                                    hostIp: room.hostIp,
-                                    port: room.port,
-                                    roomCode: room.roomCode,
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor:
+                                  AppTheme.royalGold.withValues(alpha: 0.18),
+                              child: const Icon(
+                                Icons.meeting_room_rounded,
+                                color: AppTheme.royalGold,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    room.roomName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16,
+                                    ),
                                   ),
-                          child: Text(s.connectBtn),
+                                  Text(
+                                    '${room.hostName} · #${room.roomCode} · ${room.playerCount}/${room.maxPlayers}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 105,
+                              child: ClayButton(
+                                height: 42,
+                                borderRadius: 14,
+                                color: AppTheme.royalGold,
+                                deepColor: AppTheme.royalGoldDeep,
+                                onPressed: session.isConnecting
+                                    ? null
+                                    : () => _connectToRoom(
+                                          hostIp: room.hostIp,
+                                          port: room.port,
+                                          roomCode: room.roomCode,
+                                        ),
+                                child: Text(
+                                  s.connectBtn,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  );
-                }),
-
-              const SizedBox(height: 22),
-
-              // Manual Join
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+                    );
+                  }),
+                const SizedBox(height: 18),
+                ClayContainer(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -262,7 +329,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                           prefixIcon: const Icon(Icons.router_rounded),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
                         children: ['192.168.43.1', '192.168.49.1'].map((preset) {
@@ -272,8 +339,11 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                           );
                         }).toList(),
                       ),
-                      const SizedBox(height: 14),
-                      ElevatedButton(
+                      const SizedBox(height: 16),
+                      ClayButton(
+                        color: AppTheme.policeBlue,
+                        deepColor: AppTheme.policeBlueDeep,
+                        foregroundColor: Colors.white,
                         onPressed: session.isConnecting ? null : _connectManual,
                         child: Text(
                           session.isConnecting ? s.connecting : s.connectBtn,
@@ -282,8 +352,8 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

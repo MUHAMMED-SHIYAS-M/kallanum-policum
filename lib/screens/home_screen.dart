@@ -8,10 +8,11 @@ import '../core/utils/app_updater.dart';
 import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
 import '../models/game_role.dart';
+import '../widgets/clay_widgets.dart';
 import '../widgets/how_to_play_sheet.dart';
 import '../widgets/role_emblem.dart';
 
-/// Home screen with player profile, language switcher, and Host / Join entry points.
+/// Home screen with 3D Claymorphism cards, player profile, language toggle, and Host/Join actions.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -86,18 +87,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
 
     return Scaffold(
-      body: SafeArea(
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.8),
-              radius: 1.1,
-              colors: [
-                Color(0xFF1A2842),
-                AppTheme.bgDark,
-              ],
-            ),
-          ),
+      body: ClayBackdrop(
+        child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
             child: Column(
@@ -106,37 +97,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
+                    GestureDetector(
                       onTap: () {
                         SoundManager.instance.playTap();
                         ref.read(appPreferencesProvider.notifier).toggleLanguage();
                       },
-                      child: Container(
+                      child: ClayContainer(
+                        borderRadius: 24,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
-                          vertical: 8,
+                          vertical: 9,
                         ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.cardDark,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppTheme.cardBorder),
-                        ),
+                        depth: 0.65,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
                               Icons.translate_rounded,
-                              size: 18,
+                              size: 17,
                               color: AppTheme.royalGold,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 7),
                             Text(
                               prefs.language == AppLanguage.ml
                                   ? 'മലയാളം / EN'
                                   : 'EN / മലയാളം',
                               style: const TextStyle(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 13,
                               ),
                             ),
@@ -146,67 +133,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                     Row(
                       children: [
-                        IconButton(
+                        _ClayIconPill(
                           tooltip: prefs.soundEnabled ? s.soundOn : s.soundOff,
-                          onPressed: () {
+                          icon: prefs.soundEnabled
+                              ? Icons.volume_up_rounded
+                              : Icons.volume_off_rounded,
+                          color: AppTheme.textSecondary,
+                          onTap: () {
                             ref
                                 .read(appPreferencesProvider.notifier)
                                 .toggleSound();
                           },
-                          icon: Icon(
-                            prefs.soundEnabled
-                                ? Icons.volume_up_rounded
-                                : Icons.volume_off_rounded,
-                            color: AppTheme.textSecondary,
-                          ),
                         ),
-                        IconButton(
+                        const SizedBox(width: 8),
+                        _ClayIconPill(
                           tooltip: s.gameHistory,
-                          onPressed: () {
+                          icon: Icons.history_rounded,
+                          color: AppTheme.textSecondary,
+                          onTap: () {
                             SoundManager.instance.playTap();
                             context.push('/history');
                           },
-                          icon: const Icon(
-                            Icons.history_rounded,
-                            color: AppTheme.textSecondary,
-                          ),
                         ),
-                        IconButton(
+                        const SizedBox(width: 8),
+                        _ClayIconPill(
                           tooltip: s.howToPlay,
-                          onPressed: () {
+                          icon: Icons.help_outline_rounded,
+                          color: AppTheme.royalGold,
+                          onTap: () {
                             SoundManager.instance.playTap();
                             HowToPlaySheet.show(context, s);
                           },
-                          icon: const Icon(
-                            Icons.help_outline_rounded,
-                            color: AppTheme.royalGold,
-                          ),
                         ),
                       ],
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Center(
-                  child: Container(
-                    width: 108,
-                    height: 108,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(
-                        color: AppTheme.royalGold.withValues(alpha: 0.75),
-                        width: 2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.royalGold.withValues(alpha: 0.25),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+                  child: ClayContainer(
+                    width: 120,
+                    height: 120,
+                    borderRadius: 34,
+                    tintColor: AppTheme.royalGold,
+                    padding: const EdgeInsets.all(6),
+                    depth: 1.15,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(28),
                       child: Image.asset(
                         'assets/images/app_icon.png',
                         fit: BoxFit.cover,
@@ -214,7 +187,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Text(
                   s.appTitle,
                   textAlign: TextAlign.center,
@@ -230,26 +203,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      letterSpacing: 3.0,
-                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3.2,
+                      fontWeight: FontWeight.w800,
                       color: AppTheme.textSecondary,
                     ),
                   ),
                 ),
                 const SizedBox(height: 14),
                 Center(
-                  child: Container(
+                  child: ClayContainer(
+                    borderRadius: 32,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardDark.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(
-                        color: AppTheme.royalGold.withValues(alpha: 0.35),
-                      ),
-                    ),
+                    depth: 0.7,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -266,106 +234,107 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 if (_availableUpdate != null) ...[
                   const SizedBox(height: 16),
-                  Card(
-                    color: AppTheme.emerald.withValues(alpha: 0.14),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.system_update_rounded,
-                                color: AppTheme.emerald,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  s.updateAvailableTitle,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.emerald,
-                                  ),
+                  ClayContainer(
+                    tintColor: AppTheme.emerald,
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.system_update_rounded,
+                              color: AppTheme.emerald,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                s.updateAvailableTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.emerald,
                                 ),
                               ),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.close_rounded, size: 18),
-                                onPressed: () =>
-                                    setState(() => _availableUpdate = null),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            _downloadProgress != null
-                                ? '${s.downloadingUpdate} ${(_downloadProgress! * 100).round()}%'
-                                : s.updateAvailableBody(
-                                    _availableUpdate!.versionLabel,
-                                  ),
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                          const SizedBox(height: 10),
-                          if (_downloadProgress != null)
-                            LinearProgressIndicator(
-                              value: _downloadProgress,
-                              color: AppTheme.emerald,
-                            )
-                          else
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.emerald,
-                                foregroundColor: Colors.black,
-                              ),
-                              onPressed: () => _startUpdate(s),
-                              icon: const Icon(Icons.download_rounded),
-                              label: Text(s.updateNowBtn),
                             ),
-                        ],
-                      ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () =>
+                                  setState(() => _availableUpdate = null),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          _downloadProgress != null
+                              ? '${s.downloadingUpdate} ${(_downloadProgress! * 100).round()}%'
+                              : s.updateAvailableBody(
+                                  _availableUpdate!.versionLabel,
+                                ),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 10),
+                        if (_downloadProgress != null)
+                          LinearProgressIndicator(
+                            value: _downloadProgress,
+                            color: AppTheme.emerald,
+                          )
+                        else
+                          ClayButton(
+                            color: AppTheme.emerald,
+                            deepColor: AppTheme.emeraldDeep,
+                            foregroundColor: const Color(0xFF041D12),
+                            height: 46,
+                            onPressed: () => _startUpdate(s),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.download_rounded),
+                                const SizedBox(width: 8),
+                                Text(s.updateNowBtn),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Text(
                   s.appSubtitle,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                const SizedBox(height: 26),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.yourName,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 10),
-                        TextField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: InputDecoration(
-                            hintText: s.enterNameHint,
-                            prefixIcon: const Icon(
-                              Icons.person_rounded,
-                              color: AppTheme.royalGold,
-                            ),
+                const SizedBox(height: 22),
+                ClayContainer(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.yourName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _nameController,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          hintText: s.enterNameHint,
+                          prefixIcon: const Icon(
+                            Icons.person_rounded,
+                            color: AppTheme.royalGold,
                           ),
-                          onChanged: (value) {
-                            ref
-                                .read(appPreferencesProvider.notifier)
-                                .setPlayerName(value);
-                          },
                         ),
-                      ],
-                    ),
+                        onChanged: (value) {
+                          ref
+                              .read(appPreferencesProvider.notifier)
+                              .setPlayerName(value);
+                        },
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                _ActionHeroCard(
+                const SizedBox(height: 18),
+                _ClayHeroActionCard(
                   icon: Icons.wifi_tethering_rounded,
                   accentColor: AppTheme.royalGold,
                   title: s.hostGame,
@@ -378,7 +347,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   },
                 ),
                 const SizedBox(height: 14),
-                _ActionHeroCard(
+                _ClayHeroActionCard(
                   icon: Icons.wifi_find_rounded,
                   accentColor: AppTheme.policeBlue,
                   title: s.joinGame,
@@ -390,14 +359,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 24),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceDark,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.cardBorder),
-                  ),
+                const SizedBox(height: 20),
+                ClayWell(
+                  accentColor: AppTheme.emerald,
                   child: Row(
                     children: [
                       const Icon(
@@ -414,7 +378,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppTheme.textSecondary,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -430,14 +394,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _ActionHeroCard extends StatelessWidget {
+class _ClayIconPill extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ClayIconPill({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: ClayContainer(
+          width: 42,
+          height: 42,
+          borderRadius: 15,
+          padding: EdgeInsets.zero,
+          depth: 0.55,
+          child: Center(
+            child: Icon(icon, size: 20, color: color),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClayHeroActionCard extends StatefulWidget {
   final IconData icon;
   final Color accentColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
-  const _ActionHeroCard({
+  const _ClayHeroActionCard({
     required this.icon,
     required this.accentColor,
     required this.title,
@@ -446,66 +444,79 @@ class _ActionHeroCard extends StatelessWidget {
   });
 
   @override
+  State<_ClayHeroActionCard> createState() => _ClayHeroActionCardState();
+}
+
+class _ClayHeroActionCardState extends State<_ClayHeroActionCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(22),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              accentColor.withValues(alpha: 0.18),
-              AppTheme.cardDark,
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        child: ClayContainer(
+          tintColor: widget.accentColor,
+          depth: _pressed ? 0.6 : 1.1,
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      widget.accentColor.withValues(alpha: 0.34),
+                      widget.accentColor.withValues(alpha: 0.14),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: widget.accentColor.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Icon(widget.icon, color: widget.accentColor, size: 30),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.subtitle,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: widget.accentColor,
+                size: 18,
+              ),
             ],
           ),
-          border: Border.all(color: accentColor.withValues(alpha: 0.55), width: 1.4),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: accentColor.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: accentColor, size: 30),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textSecondary,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: accentColor,
-              size: 18,
-            ),
-          ],
         ),
       ),
     );

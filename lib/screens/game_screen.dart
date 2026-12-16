@@ -9,11 +9,12 @@ import '../game/game_session_provider.dart';
 import '../models/game_role.dart';
 import '../models/game_room.dart';
 import '../models/player.dart';
+import '../widgets/clay_widgets.dart';
 import '../widgets/leaderboard_card.dart';
 import '../widgets/role_emblem.dart';
 
-/// Common multiplayer game screen handling Police guessing, round reveal,
-/// scoring, and match podium.
+/// Common multiplayer game screen in 3D Claymorphism handling Police guessing,
+/// round reveal, scoring, and match podium.
 class GameScreen extends ConsumerWidget {
   const GameScreen({super.key});
 
@@ -60,34 +61,36 @@ class GameScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: switch (room.phase) {
-          GamePhase.roleReveal => _WaitingViewsSection(
-              room: room,
-              isHost: session.isHost,
-              strings: s,
-            ),
-          GamePhase.policeGuessing => _PoliceGuessingSection(
-              room: room,
-              myRole: session.myRole,
-              localPlayerId: prefs.localPlayerId,
-              strings: s,
-            ),
-          GamePhase.roundResult => _RoundResultSection(
-              room: room,
-              isHost: session.isHost,
-              localPlayerId: prefs.localPlayerId,
-              strings: s,
-              lang: prefs.language,
-            ),
-          GamePhase.matchFinished => _MatchFinishedSection(
-              room: room,
-              isHost: session.isHost,
-              localPlayerId: prefs.localPlayerId,
-              strings: s,
-            ),
-          GamePhase.lobby => const SizedBox.shrink(),
-        },
+      body: ClayBackdrop(
+        child: SafeArea(
+          child: switch (room.phase) {
+            GamePhase.roleReveal => _WaitingViewsSection(
+                room: room,
+                isHost: session.isHost,
+                strings: s,
+              ),
+            GamePhase.policeGuessing => _PoliceGuessingSection(
+                room: room,
+                myRole: session.myRole,
+                localPlayerId: prefs.localPlayerId,
+                strings: s,
+              ),
+            GamePhase.roundResult => _RoundResultSection(
+                room: room,
+                isHost: session.isHost,
+                localPlayerId: prefs.localPlayerId,
+                strings: s,
+                lang: prefs.language,
+              ),
+            GamePhase.matchFinished => _MatchFinishedSection(
+                room: room,
+                isHost: session.isHost,
+                localPlayerId: prefs.localPlayerId,
+                strings: s,
+              ),
+            GamePhase.lobby => const SizedBox.shrink(),
+          },
+        ),
       ),
     );
   }
@@ -111,50 +114,57 @@ class _WaitingViewsSection extends ConsumerWidget {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const CircularProgressIndicator(color: AppTheme.royalGold),
-                  const SizedBox(height: 16),
-                  Text(
-                    '${strings.readyPlayersLabel}: $viewedCount / ${room.players.length}',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: room.players.map((p) {
-                      return Chip(
-                        avatar: Icon(
-                          p.hasViewedRole
-                              ? Icons.check_circle_rounded
-                              : Icons.hourglass_top_rounded,
-                          size: 18,
-                          color: p.hasViewedRole
-                              ? AppTheme.emerald
-                              : AppTheme.textSecondary,
-                        ),
-                        label: Text(p.name),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
+          ClayContainer(
+            tintColor: AppTheme.royalGold,
+            child: Column(
+              children: [
+                const CircularProgressIndicator(color: AppTheme.royalGold),
+                const SizedBox(height: 16),
+                Text(
+                  '${strings.readyPlayersLabel}: $viewedCount / ${room.players.length}',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: room.players.map((p) {
+                    return Chip(
+                      avatar: Icon(
+                        p.hasViewedRole
+                            ? Icons.check_circle_rounded
+                            : Icons.hourglass_top_rounded,
+                        size: 18,
+                        color: p.hasViewedRole
+                            ? AppTheme.emerald
+                            : AppTheme.textSecondary,
+                      ),
+                      label: Text(p.name),
+                    );
+                  }).toList(),
+                ),
+              ],
             ),
           ),
           const Spacer(),
           if (isHost)
-            ElevatedButton.icon(
+            ClayButton(
+              color: AppTheme.policeBlue,
+              deepColor: AppTheme.policeBlueDeep,
+              foregroundColor: Colors.white,
               onPressed: () {
                 SoundManager.instance.playTap();
                 ref.read(gameSessionProvider.notifier).forceProceedToGuessing();
               },
-              icon: const Icon(Icons.local_police_rounded),
-              label: Text(strings.proceedToGuessBtn),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.local_police_rounded),
+                  const SizedBox(width: 8),
+                  Text(strings.proceedToGuessBtn),
+                ],
+              ),
             ),
         ],
       ),
@@ -185,7 +195,7 @@ class _PoliceGuessingSection extends ConsumerWidget {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: AppTheme.cardDark,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(strings.confirmSuspectTitle),
         content: Text(strings.confirmSuspectBody(suspect.name)),
         actions: [
@@ -218,50 +228,36 @@ class _PoliceGuessingSection extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
         if (room.roundDurationSeconds > 0) ...[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            margin: const EdgeInsets.only(bottom: 14),
-            decoration: BoxDecoration(
-              color: room.remainingSeconds <= 10
-                  ? AppTheme.kallanCrimson.withValues(alpha: 0.2)
-                  : AppTheme.cardDark,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: room.remainingSeconds <= 10
-                    ? AppTheme.kallanCrimson
-                    : AppTheme.cardBorder,
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.timer_rounded, color: AppTheme.royalGold),
-                const SizedBox(width: 8),
-                Text(
-                  '${strings.timeRemaining}: ${room.remainingSeconds} ${strings.secondsShort}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: ClayContainer(
+              tintColor: room.remainingSeconds <= 10
+                  ? AppTheme.kallanCrimson
+                  : AppTheme.royalGold,
+              borderRadius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              depth: 0.7,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.timer_rounded, color: AppTheme.royalGold),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${strings.timeRemaining}: ${room.remainingSeconds} ${strings.secondsShort}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
-
         if (isPolice) ...[
-          Container(
+          ClayContainer(
+            tintColor: AppTheme.policeBlue,
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.policeBlue.withValues(alpha: 0.28),
-                  AppTheme.cardDark,
-                ],
-              ),
-              border: Border.all(color: AppTheme.policeBlue, width: 1.5),
-            ),
             child: Row(
               children: [
                 const RoleEmblem(
@@ -290,30 +286,26 @@ class _PoliceGuessingSection extends ConsumerWidget {
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.35,
+              crossAxisSpacing: 14,
+              mainAxisSpacing: 14,
+              childAspectRatio: 1.28,
             ),
             itemCount: suspects.length,
             itemBuilder: (context, index) {
               final suspect = suspects[index];
-              return InkWell(
-                borderRadius: BorderRadius.circular(18),
+              return GestureDetector(
                 onTap: () => _confirmGuess(context, ref, suspect),
-                child: Container(
+                child: ClayContainer(
+                  tintColor: AppTheme.policeBlue,
+                  borderRadius: 22,
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppTheme.cardDark,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: AppTheme.policeBlue.withValues(alpha: 0.45),
-                    ),
-                  ),
+                  depth: 0.9,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const CircleAvatar(
-                        backgroundColor: Color(0x333B82F6),
+                        radius: 22,
+                        backgroundColor: Color(0x334F8BFF),
                         child: Icon(
                           Icons.person_search_rounded,
                           color: AppTheme.policeBlue,
@@ -326,7 +318,7 @@ class _PoliceGuessingSection extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -336,32 +328,31 @@ class _PoliceGuessingSection extends ConsumerWidget {
             },
           ),
         ] else ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const RoleEmblem(
-                    iconKey: 'kallan',
-                    accentColor: AppTheme.policeBlue,
-                    size: 82,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    strings.waitingPoliceGuess,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  if (myRole != null)
-                    Chip(
-                      avatar: RoleEmblem(role: myRole!, size: 22),
-                      label: Text(
-                        '${myRole!.dualDisplayName()} · ${myRole!.points} pts',
-                      ),
+          ClayContainer(
+            tintColor: AppTheme.policeBlue,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                const RoleEmblem(
+                  iconKey: 'kallan',
+                  accentColor: AppTheme.policeBlue,
+                  size: 84,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  strings.waitingPoliceGuess,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                if (myRole != null)
+                  Chip(
+                    avatar: RoleEmblem(role: myRole!, size: 22),
+                    label: Text(
+                      '${myRole!.dualDisplayName()} · ${myRole!.points} pts',
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -408,24 +399,15 @@ class _RoundResultSection extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            gradient: LinearGradient(
-              colors: [
-                bannerColor.withValues(alpha: 0.28),
-                AppTheme.cardDark,
-              ],
-            ),
-            border: Border.all(color: bannerColor, width: 1.8),
-          ),
+        ClayContainer(
+          tintColor: bannerColor,
+          padding: const EdgeInsets.all(22),
           child: Column(
             children: [
               RoleEmblem(
                 iconKey: result.isPoliceCorrect ? 'police' : 'kallan',
                 accentColor: bannerColor,
-                size: 72,
+                size: 76,
               ),
               const SizedBox(height: 12),
               Text(
@@ -441,37 +423,27 @@ class _RoundResultSection extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-
-        // Revealed roles list
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.revealedRoles,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 12),
-                ...room.players.map((player) {
-                  final role = result.revealedRoles[player.id];
-                  final pts = result.roundScores[player.id] ?? 0;
-                  final wasSuspected = result.suspectedPlayerId == player.id;
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
+        ClayContainer(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.revealedRoles,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              ...room.players.map((player) {
+                final role = result.revealedRoles[player.id];
+                final pts = result.roundScores[player.id] ?? 0;
+                final wasSuspected = result.suspectedPlayerId == player.id;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClayWell(
+                    accentColor: wasSuspected ? AppTheme.royalGold : null,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceDark,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: wasSuspected
-                            ? AppTheme.royalGold
-                            : AppTheme.cardBorder,
-                      ),
                     ),
                     child: Row(
                       children: [
@@ -515,10 +487,10 @@ class _RoundResultSection extends ConsumerWidget {
                         ),
                       ],
                     ),
-                  );
-                }),
-              ],
-            ),
+                  ),
+                );
+              }),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -530,13 +502,21 @@ class _RoundResultSection extends ConsumerWidget {
         const SizedBox(height: 20),
         if (isHost) ...[
           if (room.hasMoreRounds)
-            ElevatedButton.icon(
+            ClayButton(
+              color: AppTheme.royalGold,
+              deepColor: AppTheme.royalGoldDeep,
               onPressed: () {
                 SoundManager.instance.playTap();
                 ref.read(gameSessionProvider.notifier).startRound();
               },
-              icon: const Icon(Icons.skip_next_rounded),
-              label: Text(strings.nextRoundBtn),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.skip_next_rounded),
+                  const SizedBox(width: 8),
+                  Text(strings.nextRoundBtn),
+                ],
+              ),
             ),
           if (room.hasMoreRounds) const SizedBox(height: 10),
           OutlinedButton.icon(
@@ -574,28 +554,19 @@ class _MatchFinishedSection extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
       children: [
-        Container(
+        ClayContainer(
+          tintColor: AppTheme.royalGold,
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: [
-                AppTheme.royalGold.withValues(alpha: 0.25),
-                AppTheme.cardDark,
-              ],
-            ),
-            border: Border.all(color: AppTheme.royalGold, width: 2),
-          ),
           child: Column(
             children: [
               Container(
-                width: 80,
-                height: 80,
+                width: 84,
+                height: 84,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      AppTheme.royalGold.withValues(alpha: 0.3),
+                      AppTheme.royalGold.withValues(alpha: 0.35),
                       const Color(0xFF151F30),
                     ],
                   ),
@@ -603,7 +574,7 @@ class _MatchFinishedSection extends ConsumerWidget {
                 ),
                 child: const Icon(
                   Icons.emoji_events_rounded,
-                  size: 44,
+                  size: 46,
                   color: AppTheme.royalGold,
                 ),
               ),
@@ -643,13 +614,21 @@ class _MatchFinishedSection extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
         if (isHost) ...[
-          ElevatedButton.icon(
+          ClayButton(
+            color: AppTheme.royalGold,
+            deepColor: AppTheme.royalGoldDeep,
             onPressed: () {
               SoundManager.instance.playTap();
               ref.read(gameSessionProvider.notifier).resetToLobby();
             },
-            icon: const Icon(Icons.replay_rounded),
-            label: Text(strings.playAgainBtn),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.replay_rounded),
+                const SizedBox(width: 8),
+                Text(strings.playAgainBtn),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
         ],

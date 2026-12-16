@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
 
+    <!-- Allows scanning Host Wi-Fi QR codes from Join Room -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <!-- Allows installing updated APKs downloaded from GitHub Releases when online -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

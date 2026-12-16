@@ -9,12 +9,57 @@ import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
 import '../models/game_role.dart';
 import '../models/game_room.dart';
+import '../widgets/clay_widgets.dart';
 import '../widgets/custom_role_dialog.dart';
 import '../widgets/role_emblem.dart';
+import '../widgets/wifi_qr_card.dart';
 
-/// Multiplayer lobby where players gather and the Host configures characters & rules.
+/// Multiplayer lobby with 3D Claymorphism cards, character config, and Hotspot QR modal.
 class LobbyScreen extends ConsumerWidget {
   const LobbyScreen({super.key});
+
+  void _showHotspotQrDialog(
+    BuildContext context,
+    String ssid,
+    String passphrase,
+    AppStrings strings,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppTheme.cardDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WifiQrCard(
+                ssid: ssid,
+                passphrase: passphrase,
+                strings: strings,
+                qrSize: 200,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'SSID: $ssid\nPass: $passphrase',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(strings.cancelBtn),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,100 +128,136 @@ class LobbyScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: Column(
-          children: [
-            // Room Info Banner
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.cardDark,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppTheme.royalGold.withValues(alpha: 0.4),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        body: ClayBackdrop(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: ClayContainer(
+                  tintColor: AppTheme.royalGold,
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
                     children: [
-                      _MetaBadge(
-                        label: s.roomCodeLabel,
-                        value: '#${room.roomCode}',
-                        highlight: true,
-                      ),
-                      _MetaBadge(
-                        label: s.hostIpLabel,
-                        value: room.hostIp,
-                      ),
-                      _MetaBadge(
-                        label: s.roundsLabel,
-                        value: room.isUnlimitedRounds
-                            ? s.unlimited
-                            : '${room.totalRounds}',
-                      ),
-                    ],
-                  ),
-                  if (session.isHost && session.hotspotStatus.isActive) ...[
-                    const Divider(height: 18, color: AppTheme.cardBorder),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Wi-Fi: ${session.hotspotStatus.ssid ?? ""}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.emerald,
-                            fontWeight: FontWeight.w700,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _MetaBadge(
+                            label: s.roomCodeLabel,
+                            value: '#${room.roomCode}',
+                            highlight: true,
                           ),
-                        ),
-                        Text(
-                          'Pass: ${session.hotspotStatus.passphrase ?? ""}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.emerald,
-                            fontWeight: FontWeight.w700,
+                          _MetaBadge(
+                            label: s.hostIpLabel,
+                            value: room.hostIp,
                           ),
+                          _MetaBadge(
+                            label: s.roundsLabel,
+                            value: room.isUnlimitedRounds
+                                ? s.unlimited
+                                : '${room.totalRounds}',
+                          ),
+                        ],
+                      ),
+                      if (session.isHost &&
+                          session.hotspotStatus.isActive &&
+                          (session.hotspotStatus.ssid?.isNotEmpty ?? false)) ...[
+                        const Divider(height: 18, color: AppTheme.cardBorder),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Wi-Fi: ${session.hotspotStatus.ssid ?? ""}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.emerald,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Pass: ${session.hotspotStatus.passphrase ?? ""}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppTheme.emerald,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTheme.emerald,
+                                foregroundColor: const Color(0xFF041D12),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                              ),
+                              onPressed: () => _showHotspotQrDialog(
+                                context,
+                                session.hotspotStatus.ssid!,
+                                session.hotspotStatus.passphrase ?? '',
+                                s,
+                              ),
+                              icon: const Icon(
+                                Icons.qr_code_2_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                s.showQrBtn,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-
-            // Tab Views
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _PlayersTab(
-                    room: room,
-                    localPlayerId: prefs.localPlayerId,
-                    strings: s,
-                  ),
-                  _CharactersTab(
-                    room: room,
-                    isHost: session.isHost,
-                    strings: s,
-                    lang: prefs.language,
-                  ),
-                  if (session.isHost)
-                    _SettingsTab(
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _PlayersTab(
                       room: room,
+                      localPlayerId: prefs.localPlayerId,
                       strings: s,
                     ),
-                ],
+                    _CharactersTab(
+                      room: room,
+                      isHost: session.isHost,
+                      strings: s,
+                      lang: prefs.language,
+                    ),
+                    if (session.isHost)
+                      _SettingsTab(
+                        room: room,
+                        strings: s,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         bottomNavigationBar: SafeArea(
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTheme.surfaceDark,
-              border: Border(top: BorderSide(color: AppTheme.cardBorder)),
+              border: Border(
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+              ),
             ),
             child: session.isHost
                 ? Column(
@@ -184,18 +265,11 @@ class LobbyScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (validationError != null) ...[
-                        Container(
+                        ClayWell(
+                          accentColor: AppTheme.kallanCrimson,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
-                          ),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: AppTheme.kallanCrimson.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppTheme.kallanCrimson.withValues(alpha: 0.4),
-                            ),
                           ),
                           child: Text(
                             validationError,
@@ -203,12 +277,15 @@ class LobbyScreen extends ConsumerWidget {
                             style: const TextStyle(
                               color: Color(0xFFFCA5A5),
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
+                        const SizedBox(height: 10),
                       ],
-                      ElevatedButton.icon(
+                      ClayButton(
+                        color: AppTheme.royalGold,
+                        deepColor: AppTheme.royalGoldDeep,
                         onPressed: validationError == null
                             ? () {
                                 SoundManager.instance.playTap();
@@ -217,8 +294,14 @@ class LobbyScreen extends ConsumerWidget {
                                     .startRound();
                               }
                             : null,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(s.startGame),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.play_arrow_rounded),
+                            const SizedBox(width: 8),
+                            Text(s.startGame),
+                          ],
+                        ),
                       ),
                     ],
                   )
@@ -230,7 +313,10 @@ class LobbyScreen extends ConsumerWidget {
                         const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppTheme.royalGold,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Flexible(
@@ -309,22 +395,18 @@ class _PlayersTab extends StatelessWidget {
               strings.waitingForPlayers,
               style: const TextStyle(
                 color: AppTheme.royalGold,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
         ...room.players.map((player) {
           final isMe = player.id == localPlayerId;
-          return Container(
+          return ClayContainer(
             margin: const EdgeInsets.only(bottom: 10),
+            borderRadius: 18,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.cardDark,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isMe ? AppTheme.royalGold : AppTheme.cardBorder,
-              ),
-            ),
+            tintColor: isMe ? AppTheme.royalGold : null,
+            depth: 0.75,
             child: Row(
               children: [
                 CircleAvatar(
@@ -354,7 +436,7 @@ class _PlayersTab extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.royalGold.withValues(alpha: 0.18),
+                      color: AppTheme.royalGold.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
@@ -400,7 +482,9 @@ class _CharactersTab extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (isHost) ...[
-          Card(
+          ClayContainer(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            depth: 0.75,
             child: Column(
               children: [
                 SwitchListTile(
@@ -429,7 +513,6 @@ class _CharactersTab extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
-
         Text(
           strings.mandatoryRolesTitle,
           style: Theme.of(context).textTheme.titleMedium,
@@ -454,7 +537,6 @@ class _CharactersTab extends ConsumerWidget {
             },
           );
         }),
-
         const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -549,16 +631,11 @@ class _RoleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+    return ClayContainer(
+      margin: const EdgeInsets.only(bottom: 10),
+      borderRadius: 18,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppTheme.cardDark,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: role.isEnabled ? AppTheme.cardBorder : const Color(0xFF1F2937),
-        ),
-      ),
+      depth: 0.7,
       child: Row(
         children: [
           RoleEmblem(role: role, size: 42),
@@ -581,7 +658,7 @@ class _RoleTile extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 13,
                     color: AppTheme.royalGold,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -636,91 +713,88 @@ class _SettingsTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      strings.maxPlayersLabel,
-                      style: Theme.of(context).textTheme.titleMedium,
+        ClayContainer(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    strings.maxPlayersLabel,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${room.maxPlayers}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      color: AppTheme.royalGold,
                     ),
-                    Text(
-                      '${room.maxPlayers}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: AppTheme.royalGold,
-                      ),
+                  ),
+                ],
+              ),
+              Slider(
+                value: room.maxPlayers.toDouble(),
+                min: AppConstants.minPlayers.toDouble(),
+                max: AppConstants.maxConfigurablePlayers.toDouble(),
+                divisions:
+                    AppConstants.maxConfigurablePlayers - AppConstants.minPlayers,
+                activeColor: AppTheme.royalGold,
+                onChanged: (val) {
+                  ref
+                      .read(gameSessionProvider.notifier)
+                      .updateRoomSettings(maxPlayers: val.round());
+                },
+              ),
+              const SizedBox(height: 12),
+              Text(
+                strings.roundsLabel,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: AppConstants.roundCountOptions.map((r) {
+                  return ChoiceChip(
+                    label: Text(r == 0 ? strings.unlimited : '$r'),
+                    selected: room.totalRounds == r,
+                    selectedColor: AppTheme.royalGold.withValues(alpha: 0.25),
+                    onSelected: (_) {
+                      ref
+                          .read(gameSessionProvider.notifier)
+                          .updateRoomSettings(totalRounds: r);
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                strings.roundTimerLabel,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: AppConstants.roundDurationOptions.map((sec) {
+                  return ChoiceChip(
+                    label: Text(
+                      sec == 0
+                          ? strings.noTimer
+                          : '$sec ${strings.secondsShort}',
                     ),
-                  ],
-                ),
-                Slider(
-                  value: room.maxPlayers.toDouble(),
-                  min: AppConstants.minPlayers.toDouble(),
-                  max: AppConstants.maxConfigurablePlayers.toDouble(),
-                  divisions: AppConstants.maxConfigurablePlayers -
-                      AppConstants.minPlayers,
-                  activeColor: AppTheme.royalGold,
-                  onChanged: (val) {
-                    ref
-                        .read(gameSessionProvider.notifier)
-                        .updateRoomSettings(maxPlayers: val.round());
-                  },
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  strings.roundsLabel,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: AppConstants.roundCountOptions.map((r) {
-                    return ChoiceChip(
-                      label: Text(r == 0 ? strings.unlimited : '$r'),
-                      selected: room.totalRounds == r,
-                      selectedColor: AppTheme.royalGold.withValues(alpha: 0.25),
-                      onSelected: (_) {
-                        ref
-                            .read(gameSessionProvider.notifier)
-                            .updateRoomSettings(totalRounds: r);
-                      },
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  strings.roundTimerLabel,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: AppConstants.roundDurationOptions.map((sec) {
-                    return ChoiceChip(
-                      label: Text(
-                        sec == 0
-                            ? strings.noTimer
-                            : '$sec ${strings.secondsShort}',
-                      ),
-                      selected: room.roundDurationSeconds == sec,
-                      selectedColor: AppTheme.royalGold.withValues(alpha: 0.25),
-                      onSelected: (_) {
-                        ref
-                            .read(gameSessionProvider.notifier)
-                            .updateRoomSettings(roundDurationSeconds: sec);
-                      },
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
+                    selected: room.roundDurationSeconds == sec,
+                    selectedColor: AppTheme.royalGold.withValues(alpha: 0.25),
+                    onSelected: (_) {
+                      ref
+                          .read(gameSessionProvider.notifier)
+                          .updateRoomSettings(roundDurationSeconds: sec);
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
           ),
         ),
       ],

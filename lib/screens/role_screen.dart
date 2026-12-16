@@ -7,9 +7,10 @@ import '../core/utils/app_strings.dart';
 import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
 import '../models/game_room.dart';
+import '../widgets/clay_widgets.dart';
 import '../widgets/role_card_widget.dart';
 
-/// Private character reveal screen shown individually on each player's phone.
+/// Private 3D Claymorphism character reveal screen on each player's phone.
 class RoleScreen extends ConsumerStatefulWidget {
   const RoleScreen({super.key});
 
@@ -56,70 +57,78 @@ class _RoleScreenState extends ConsumerState<RoleScreen> {
               : '${s.roundLabel} ${room.currentRound} / ${room.totalRounds}',
         ),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-          child: Column(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.kallanCrimson.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppTheme.kallanCrimson.withValues(alpha: 0.35),
+      body: ClayBackdrop(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+            child: Column(
+              children: [
+                ClayContainer(
+                  tintColor: AppTheme.kallanCrimson,
+                  borderRadius: 18,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.privacy_tip_rounded,
-                      color: AppTheme.kallanCrimson,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        s.keepSecretWarning,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary,
+                  depth: 0.7,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.privacy_tip_rounded,
+                        color: AppTheme.kallanCrimson,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          s.keepSecretWarning,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const Spacer(),
-              RoleCardWidget(
-                role: role,
-                strings: s,
-                isRevealed: _isRevealed,
-                onToggleReveal: () {
-                  SoundManager.instance.playCardFlip();
-                  setState(() {
-                    _isRevealed = !_isRevealed;
-                    if (_isRevealed) _hasPeekedOnce = true;
-                  });
-                },
-              ),
-              const Spacer(),
-              ElevatedButton.icon(
-                onPressed: _hasPeekedOnce
-                    ? () {
-                        SoundManager.instance.playTap();
-                        setState(() => _isRevealed = false);
-                        ref
-                            .read(gameSessionProvider.notifier)
-                            .markMyRoleViewed();
-                        context.go('/game');
-                      }
-                    : null,
-                icon: const Icon(Icons.visibility_off_rounded),
-                label: Text(s.hideAndContinue),
-              ),
-            ],
+                const Spacer(),
+                RoleCardWidget(
+                  role: role,
+                  strings: s,
+                  isRevealed: _isRevealed,
+                  onToggleReveal: () {
+                    SoundManager.instance.playCardFlip();
+                    setState(() {
+                      _isRevealed = !_isRevealed;
+                      if (_isRevealed) _hasPeekedOnce = true;
+                    });
+                  },
+                ),
+                const Spacer(),
+                ClayButton(
+                  color: AppTheme.royalGold,
+                  deepColor: AppTheme.royalGoldDeep,
+                  onPressed: _hasPeekedOnce
+                      ? () {
+                          SoundManager.instance.playTap();
+                          setState(() => _isRevealed = false);
+                          ref
+                              .read(gameSessionProvider.notifier)
+                              .markMyRoleViewed();
+                          context.go('/game');
+                        }
+                      : null,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.visibility_off_rounded),
+                      const SizedBox(width: 8),
+                      Text(s.hideAndContinue),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

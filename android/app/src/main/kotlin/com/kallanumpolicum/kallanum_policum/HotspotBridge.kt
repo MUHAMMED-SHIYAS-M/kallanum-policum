@@ -2,13 +2,20 @@ package com.kallanumpolicum.kallanum_policum
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSpecifier
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -44,6 +51,9 @@ class HotspotBridge(private val activity: Activity) :
     private val wifiManager: WifiManager by lazy {
         appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     }
+    private val connectivityManager: ConnectivityManager by lazy {
+        appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    }
     private val nsdManager: NsdManager by lazy {
         appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     }
@@ -52,6 +62,7 @@ class HotspotBridge(private val activity: Activity) :
     private var activeSsid: String? = null
     private var activePassphrase: String? = null
     private var multicastLock: WifiManager.MulticastLock? = null
+    private var wifiNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
     private var registrationListener: NsdManager.RegistrationListener? = null
     private var registeredServiceName: String? = null
@@ -81,6 +92,8 @@ class HotspotBridge(private val activity: Activity) :
             "stopNsdDiscovery" -> handleStopNsdDiscovery(result)
             "getAppVersionInfo" -> handleGetAppVersionInfo(result)
             "installApk" -> handleInstallApk(call, result)
+            "connectToWifi" -> handleConnectToWifi(call, result)
+            "disconnectWifi" -> handleDisconnectWifi(result)
             else -> result.notImplemented()
         }
     }
@@ -111,6 +124,7 @@ class HotspotBridge(private val activity: Activity) :
         unregisterNsdInternal()
         stopNsdDiscoveryInternal()
         releaseMulticastLockInternal()
+        disconnectWifiInternal()
     }
 
     private fun requiredPermissions(): Array<String> {
@@ -643,5 +657,121 @@ class HotspotBridge(private val activity: Activity) :
         }
         activity.startActivity(installIntent)
         result.success("LAUNCHED")
+    }
+
+    private fun handleConnectToWifi(call: MethodCall, result: MethodChannel.Result) {
+        val ssid = call.argument<String>("ssid")?.trim().orEmpty()
+        val passphrase = call.argument<String>("passphrase") ?: ""
+        if (ssid.isEmpty()) {
+            result.error("INVALID_SSID", "SSID cannot be empty", null)
+            return
+        }
+
+        // Always copy passphrase so user can paste immediately if system falls back.
+        if (passphrase.isNotEmpty()) {
+            val clipboard =
+                appContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Hotspot Password", passphrase))
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            try {
+                activity.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+            } catch (_: Exception) {
+            }
+            result.success(
+                mapOf(
+                    "connected" to false,
+                    "mode" to "clipboard_settings",
+                    "ssid" to ssid
+                )
+            )
+            return
+        }
+
+        disconnectWifiInternal()
+
+        try {
+            val specBuilder = WifiNetworkSpecifier.Builder().setSsid(ssid)
+            if (passphrase.isNotEmpty()) {
+                specBuilder.setWpa2Passphrase(passphrase)
+            }
+            val request = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .setNetworkSpecifier(specBuilder.build())
+                .build()
+
+            var replied = false
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    connectivityManager.bindProcessToNetwork(network)
+                    if (!replied) {
+                        replied = true
+                        mainHandler.post {
+                            result.success(
+                                mapOf(
+                                    "connected" to true,
+                                    "mode" to "specifier",
+                                    "ssid" to ssid
+                                )
+                            )
+                        }
+                    }
+                }
+
+                override fun onUnavailable() {
+                    disconnectWifiInternal()
+                    if (!replied) {
+                        replied = true
+                        mainHandler.post {
+                            result.success(
+                                mapOf(
+                                    "connected" to false,
+                                    "mode" to "unavailable",
+                                    "ssid" to ssid
+                                )
+                            )
+                        }
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    connectivityManager.bindProcessToNetwork(null)
+                }
+            }
+
+            wifiNetworkCallback = callback
+            connectivityManager.requestNetwork(request, callback, 20000)
+        } catch (e: Exception) {
+            disconnectWifiInternal()
+            result.success(
+                mapOf(
+                    "connected" to false,
+                    "mode" to "error",
+                    "message" to (e.message ?: "Failed to connect")
+                )
+            )
+        }
+    }
+
+    private fun handleDisconnectWifi(result: MethodChannel.Result) {
+        disconnectWifiInternal()
+        result.success(true)
+    }
+
+    private fun disconnectWifiInternal() {
+        try {
+            connectivityManager.bindProcessToNetwork(null)
+        } catch (_: Exception) {
+        }
+        val cb = wifiNetworkCallback
+        wifiNetworkCallback = null
+        if (cb != null) {
+            try {
+                connectivityManager.unregisterNetworkCallback(cb)
+            } catch (_: Exception) {
+            }
+        }
     }
 }

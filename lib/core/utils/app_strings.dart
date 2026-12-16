@@ -93,6 +93,30 @@ class AppStrings {
   String get roomCodeLabel => isMl ? 'റൂം കോഡ്' : 'Room Code';
   String get connectBtn => isMl ? 'കണക്റ്റ് ചെയ്യുക' : 'Connect';
   String get connecting => isMl ? 'കണക്റ്റ് ചെയ്യുന്നു...' : 'Connecting...';
+  String get scanQrBtn =>
+      isMl ? 'QR സ്കാൻ ചെയ്ത് വൈ-ഫൈ കണക്റ്റ് ചെയ്യുക' : 'Scan Hotspot QR to Connect';
+  String get scanQrTitle =>
+      isMl ? 'ഹോട്ട്‌സ്‌പോട്ട് QR സ്കാൻ ചെയ്യുക' : 'Scan Host Hotspot QR';
+  String get scanQrSubtitle => isMl
+      ? 'ഹോസ്റ്റിന്റെ സ്ക്രീനിലെ QR കോഡ് കാമറയ്ക്ക് മുന്നിൽ പിടിക്കുക (പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യേണ്ടതില്ല).'
+      : 'Point camera at the Host QR code — connects to Wi-Fi without typing password.';
+  String get wifiQrTitle =>
+      isMl ? 'കണക്റ്റ് ചെയ്യാൻ ഈ QR സ്കാൻ ചെയ്യുക' : 'Scan QR to Join Hotspot';
+  String get wifiQrHint => isMl
+      ? 'പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യാതെ മറ്റ് ഫോണുകളിൽ Join Room → Scan Hotspot QR വഴി കണക്റ്റ് ചെയ്യാം.'
+      : 'Other phones can open Join Room → Scan Hotspot QR to connect without typing the password.';
+  String get connectingWifi =>
+      isMl ? 'വൈ-ഫൈ കണക്റ്റ് ചെയ്യുന്നു...' : 'Connecting to Host Wi-Fi...';
+  String wifiConnectedMsg(String ssid) => isMl
+      ? '$ssid-മായി കണക്റ്റ് ചെയ്തു! റൂം തിരയുന്നു...'
+      : 'Connected to $ssid! Discovering room...';
+  String wifiFallbackMsg(String ssid) => isMl
+      ? 'പാസ്‌വേഡ് കോപ്പി ചെയ്തു! വൈ-ഫൈ ലിസ്റ്റിൽ $ssid തിരഞ്ഞെടുക്കുക.'
+      : 'Password copied to clipboard! Select $ssid in Wi-Fi settings.';
+  String get invalidQrMsg =>
+      isMl ? 'സാധുവായ വൈ-ഫൈ QR കോഡ് അല്ല' : 'Not a valid Wi-Fi QR code';
+  String get showQrBtn => isMl ? 'വൈ-ഫൈ QR കാണിക്കുക' : 'Show Wi-Fi QR';
+
   String get joinWifiHint => isMl
       ? 'ആദ്യം ഹോസ്റ്റിന്റെ വൈ-ഫൈ ഹോട്ട്‌സ്‌പോട്ടുമായി കണക്റ്റ് ചെയ്യുക, തുടർന്ന് താഴെ റൂം തിരഞ്ഞെടുക്കുക.'
       : 'First connect your phone Wi-Fi to the host hotspot, then tap a room below.';

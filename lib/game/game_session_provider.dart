@@ -564,6 +564,7 @@ class GameSessionNotifier extends StateNotifier<GameSessionState> {
     _hostServer = null;
     await _client?.disconnect(notify: false);
     _client = null;
+    await HotspotManager.instance.disconnectWifi();
 
     state = state.copyWith(
       isHost: false,

@@ -169,6 +169,28 @@ class HotspotManager {
     } catch (_) {}
   }
 
+  Future<Map<String, dynamic>> connectToWifi({
+    required String ssid,
+    required String passphrase,
+  }) async {
+    try {
+      final res = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'connectToWifi',
+        {'ssid': ssid, 'passphrase': passphrase},
+      );
+      if (res == null) return {'connected': false};
+      return res.map((k, v) => MapEntry(k.toString(), v));
+    } catch (e) {
+      return {'connected': false, 'message': e.toString()};
+    }
+  }
+
+  Future<void> disconnectWifi() async {
+    try {
+      await _channel.invokeMethod<void>('disconnectWifi');
+    } catch (_) {}
+  }
+
   Stream<Map<String, dynamic>> get nsdEvents {
     _nsdStream ??= _nsdEventChannel.receiveBroadcastStream().map((event) {
       if (event is Map) {

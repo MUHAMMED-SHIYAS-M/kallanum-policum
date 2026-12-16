@@ -7,9 +7,11 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
 import '../core/utils/sound_manager.dart';
 import '../game/game_session_provider.dart';
+import '../widgets/clay_widgets.dart';
+import '../widgets/wifi_qr_card.dart';
 
-/// Host setup screen for launching a Local-Only Hotspot (or standard hotspot)
-/// and configuring room rounds, max players, and timer before opening the lobby.
+/// Host setup screen with 3D Claymorphism cards, Local-Only Hotspot toggle,
+/// scannable Wi-Fi QR code, and match configuration.
 class CreateRoomScreen extends ConsumerStatefulWidget {
   const CreateRoomScreen({super.key});
 
@@ -92,16 +94,16 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(s.createRoomTitle)),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Hotspot Setup Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+      body: ClayBackdrop(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClayContainer(
+                  tintColor:
+                      hotspot.isActive ? AppTheme.emerald : AppTheme.royalGold,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -124,17 +126,20 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 4,
+                                vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: AppTheme.emerald.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppTheme.emerald.withValues(alpha: 0.2),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppTheme.emerald.withValues(alpha: 0.6),
+                                ),
                               ),
                               child: Text(
                                 s.hotspotActive,
                                 style: const TextStyle(
                                   color: AppTheme.emerald,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   fontSize: 12,
                                 ),
                               ),
@@ -148,15 +153,17 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                       ),
                       if (hotspot.isActive) ...[
                         const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceDark,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: AppTheme.emerald.withValues(alpha: 0.4),
-                            ),
+                        if (hotspot.ssid != null &&
+                            hotspot.ssid!.isNotEmpty) ...[
+                          WifiQrCard(
+                            ssid: hotspot.ssid!,
+                            passphrase: hotspot.passphrase ?? '',
+                            strings: s,
                           ),
+                          const SizedBox(height: 12),
+                        ],
+                        ClayWell(
+                          accentColor: AppTheme.emerald,
                           child: Column(
                             children: [
                               _InfoRow(
@@ -179,32 +186,42 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      ElevatedButton.icon(
+                      const SizedBox(height: 16),
+                      ClayButton(
+                        color: hotspot.isActive
+                            ? AppTheme.kallanCrimson
+                            : AppTheme.royalGold,
+                        deepColor: hotspot.isActive
+                            ? AppTheme.kallanCrimsonDeep
+                            : AppTheme.royalGoldDeep,
+                        foregroundColor: hotspot.isActive
+                            ? Colors.white
+                            : const Color(0xFF1D1300),
                         onPressed: _startingHotspot ? null : _toggleHotspot,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: hotspot.isActive
-                              ? AppTheme.kallanCrimson
-                              : AppTheme.royalGold,
-                          foregroundColor: hotspot.isActive
-                              ? Colors.white
-                              : const Color(0xFF161002),
-                        ),
-                        icon: _startingHotspot
-                            ? const SizedBox(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_startingHotspot)
+                              const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
-                            : Icon(
+                            else
+                              Icon(
                                 hotspot.isActive
                                     ? Icons.portable_wifi_off_rounded
                                     : Icons.wifi_tethering_rounded,
                               ),
-                        label: Text(
-                          hotspot.isActive
-                              ? s.stopLocalHotspot
-                              : s.startLocalHotspot,
+                            const SizedBox(width: 10),
+                            Text(
+                              hotspot.isActive
+                                  ? s.stopLocalHotspot
+                                  : s.startLocalHotspot,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -220,13 +237,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // Room Config Card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+                const SizedBox(height: 18),
+                ClayContainer(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -313,20 +325,29 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              ElevatedButton.icon(
-                onPressed: _creatingRoom ? null : _launchLobby,
-                icon: _creatingRoom
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.play_arrow_rounded),
-                label: Text(s.launchLobby),
-              ),
-            ],
+                const SizedBox(height: 22),
+                ClayButton(
+                  color: AppTheme.royalGold,
+                  deepColor: AppTheme.royalGoldDeep,
+                  onPressed: _creatingRoom ? null : _launchLobby,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_creatingRoom)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        const Icon(Icons.play_arrow_rounded),
+                      const SizedBox(width: 8),
+                      Text(s.launchLobby),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

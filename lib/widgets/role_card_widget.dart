@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
 import '../models/game_role.dart';
+import 'clay_widgets.dart';
 import 'role_emblem.dart';
 
 /// Interactive 3D flip card that privately reveals a player's secret role.
@@ -106,42 +107,32 @@ class _RoleCardWidgetState extends State<RoleCardWidget>
   }
 
   Widget _buildHiddenBack() {
-    return Container(
+    return ClayContainer(
       width: double.infinity,
       height: 360,
+      borderRadius: 32,
+      tintColor: AppTheme.royalGold,
+      depth: 1.2,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1D2940), Color(0xFF101726)],
-        ),
-        border: Border.all(
-          color: AppTheme.royalGold.withValues(alpha: 0.45),
-          width: 2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.royalGold.withValues(alpha: 0.14),
-            blurRadius: 28,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 84,
-            height: 84,
+            width: 88,
+            height: 88,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppTheme.royalGold.withValues(alpha: 0.14),
+              color: AppTheme.royalGold.withValues(alpha: 0.16),
               border: Border.all(
-                color: AppTheme.royalGold.withValues(alpha: 0.5),
-                width: 1.5,
+                color: AppTheme.royalGold.withValues(alpha: 0.55),
+                width: 1.6,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.royalGold.withValues(alpha: 0.25),
+                  blurRadius: 18,
+                ),
+              ],
             ),
             child: const Icon(
               Icons.visibility_off_rounded,
@@ -155,22 +146,25 @@ class _RoleCardWidgetState extends State<RoleCardWidget>
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 20,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: AppTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
             decoration: BoxDecoration(
-              color: AppTheme.royalGold.withValues(alpha: 0.16),
+              color: AppTheme.royalGold.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: AppTheme.royalGold.withValues(alpha: 0.45),
+              ),
             ),
             child: Text(
               widget.strings.tapToReveal,
               style: const TextStyle(
                 color: AppTheme.royalGold,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 fontSize: 14,
               ),
             ),
@@ -189,30 +183,13 @@ class _RoleCardWidgetState extends State<RoleCardWidget>
       tip = widget.strings.kallanSecretTip;
     }
 
-    return Container(
+    return ClayContainer(
       width: double.infinity,
       height: 360,
+      borderRadius: 32,
+      tintColor: accent,
+      depth: 1.25,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            accent.withValues(alpha: 0.24),
-            AppTheme.cardDark,
-            const Color(0xFF0E1523),
-          ],
-        ),
-        border: Border.all(color: accent, width: 2.2),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.28),
-            blurRadius: 32,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

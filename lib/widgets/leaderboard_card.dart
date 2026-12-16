@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/app_strings.dart';
 import '../models/player.dart';
+import 'clay_widgets.dart';
 
 /// Displays ranked cumulative player scores with delta from the latest round.
 class LeaderboardCard extends StatelessWidget {
@@ -24,12 +25,11 @@ class LeaderboardCard extends StatelessWidget {
     final sorted = List<Player>.from(players)
       ..sort((a, b) => b.totalScore.compareTo(a.totalScore));
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return ClayContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
             Row(
               children: [
                 const Icon(Icons.leaderboard_rounded, color: AppTheme.royalGold),
@@ -149,7 +149,6 @@ class LeaderboardCard extends StatelessWidget {
               );
             }),
           ],
-        ),
       ),
     );
   }
