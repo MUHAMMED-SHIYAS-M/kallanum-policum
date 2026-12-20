@@ -80,6 +80,44 @@ class _QrScannerScreenState extends ConsumerState<QrScannerScreen> {
             MobileScanner(
               controller: _controller,
               onDetect: (capture) => _onDetect(capture, s),
+              errorBuilder: (context, error) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: ClayContainer(
+                      tintColor: AppTheme.kallanCrimson,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.videocam_off_rounded,
+                            size: 48,
+                            color: AppTheme.kallanCrimson,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            s.cameraPermissionError,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ClayButton(
+                            color: AppTheme.royalGold,
+                            deepColor: AppTheme.royalGoldDeep,
+                            onPressed: () {
+                              HotspotManager.instance.openAppSettings();
+                            },
+                            child: Text(s.openAppSettingsBtn),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
             // Dark cutout vignette & 3D clay corner frame
             Center(

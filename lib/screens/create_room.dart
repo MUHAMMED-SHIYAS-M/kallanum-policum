@@ -186,6 +186,54 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                           ),
                         ),
                       ],
+                      if (!hotspot.isActive &&
+                          hotspot.message != null &&
+                          hotspot.message!.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        ClayWell(
+                          accentColor: AppTheme.kallanCrimson,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                hotspot.message!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFFFCA5A5),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (hotspot.errorCode == 'PERMISSION_REQUIRED' ||
+                                  hotspot.errorCode == 'SECURITY_EXCEPTION') ...[
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    ref
+                                        .read(gameSessionProvider.notifier)
+                                        .openAppSettings();
+                                  },
+                                  icon: const Icon(
+                                    Icons.admin_panel_settings_rounded,
+                                  ),
+                                  label: Text(s.openAppSettingsBtn),
+                                ),
+                              ] else if (hotspot.errorCode ==
+                                  'LOCATION_DISABLED') ...[
+                                const SizedBox(height: 10),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    ref
+                                        .read(gameSessionProvider.notifier)
+                                        .openLocationSettings();
+                                  },
+                                  icon: const Icon(Icons.location_on_rounded),
+                                  label: Text(s.enableLocationBtn),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       ClayButton(
                         color: hotspot.isActive

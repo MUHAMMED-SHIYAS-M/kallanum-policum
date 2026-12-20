@@ -196,6 +196,14 @@ class GameSessionNotifier extends StateNotifier<GameSessionState> {
     await HotspotManager.instance.openHotspotSettings();
   }
 
+  Future<void> openLocationSettings() async {
+    await HotspotManager.instance.openLocationSettings();
+  }
+
+  Future<void> openAppSettings() async {
+    await HotspotManager.instance.openAppSettings();
+  }
+
   /// Creates and starts hosting an offline multiplayer room.
   Future<bool> createRoom({
     required String roomName,

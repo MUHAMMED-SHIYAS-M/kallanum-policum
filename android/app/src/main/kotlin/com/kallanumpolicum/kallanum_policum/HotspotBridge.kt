@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -23,6 +24,7 @@ import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.location.LocationManagerCompat
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -84,6 +86,8 @@ class HotspotBridge(private val activity: Activity) :
             "getHotspotStatus" -> result.success(buildHotspotStatusMap())
             "getLocalIpAddress" -> result.success(findBestLocalIpv4())
             "openHotspotSettings" -> handleOpenHotspotSettings(result)
+            "openLocationSettings" -> handleOpenLocationSettings(result)
+            "openAppSettings" -> handleOpenAppSettings(result)
             "acquireMulticastLock" -> handleAcquireMulticastLock(result)
             "releaseMulticastLock" -> handleReleaseMulticastLock(result)
             "registerNsdService" -> handleRegisterNsdService(call, result)
@@ -131,7 +135,8 @@ class HotspotBridge(private val activity: Activity) :
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             arrayOf(
                 Manifest.permission.NEARBY_WIFI_DEVICES,
-                Manifest.permission.ACCESS_FINE_LOCATION
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
             )
         } else {
             arrayOf(
@@ -141,21 +146,36 @@ class HotspotBridge(private val activity: Activity) :
         }
     }
 
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            appContext,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
     private fun hasRequiredPermissions(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
+        val locationOk = hasLocationPermission()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val nearbyOk = ContextCompat.checkSelfPermission(
                 appContext,
                 Manifest.permission.NEARBY_WIFI_DEVICES
-            ) == PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(
-                    appContext,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-                ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            ContextCompat.checkSelfPermission(
-                appContext,
-                Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
+            return locationOk && nearbyOk
+        }
+        return locationOk
+    }
+
+    private fun isLocationServicesEnabled(): Boolean {
+        return try {
+            val lm = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            LocationManagerCompat.isLocationEnabled(lm)
+        } catch (_: Exception) {
+            true
         }
     }
 
@@ -164,9 +184,8 @@ class HotspotBridge(private val activity: Activity) :
             result.success(true)
             return
         }
-        if (pendingPermissionResult != null) {
-            result.error("PERMISSION_IN_PROGRESS", "Permission request already in progress", null)
-            return
+        pendingPermissionResult?.let { stale ->
+            mainHandler.post { stale.success(false) }
         }
         pendingPermissionResult = result
         ActivityCompat.requestPermissions(activity, requiredPermissions(), PERMISSION_REQUEST_CODE)
@@ -190,7 +209,19 @@ class HotspotBridge(private val activity: Activity) :
                     "supported" to true,
                     "isActive" to false,
                     "errorCode" to "PERMISSION_REQUIRED",
-                    "message" to "Location / Nearby Wi-Fi permission is required to start Local-Only Hotspot."
+                    "message" to "Location and Nearby Wi-Fi permissions are required. Tap Open App Settings and allow Location."
+                )
+            )
+            return
+        }
+
+        if (!isLocationServicesEnabled()) {
+            result.success(
+                mapOf(
+                    "supported" to true,
+                    "isActive" to false,
+                    "errorCode" to "LOCATION_DISABLED",
+                    "message" to "Phone Location (GPS) is turned off. Please turn on Location to start Local-Only Hotspot."
                 )
             )
             return
@@ -274,12 +305,16 @@ class HotspotBridge(private val activity: Activity) :
     private fun extractHotspotCredentials(reservation: WifiManager.LocalOnlyHotspotReservation) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val config = reservation.softApConfiguration
-            activeSsid = config.ssid
+            activeSsid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                config.wifiSsid?.toString()?.removeSurrounding("\"") ?: config.ssid
+            } else {
+                config.ssid
+            }
             activePassphrase = config.passphrase
         } else {
             val legacy = reservation.wifiConfiguration
-            activeSsid = legacy?.SSID
-            activePassphrase = legacy?.preSharedKey
+            activeSsid = legacy?.SSID?.removeSurrounding("\"")
+            activePassphrase = legacy?.preSharedKey?.removeSurrounding("\"")
         }
     }
 
@@ -307,6 +342,30 @@ class HotspotBridge(private val activity: Activity) :
             "ipAddress" to findBestLocalIpv4(),
             "wifiEnabled" to wifiManager.isWifiEnabled
         )
+    }
+
+    private fun handleOpenLocationSettings(result: MethodChannel.Result) {
+        try {
+            activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("SETTINGS_ERROR", e.message, null)
+        }
+    }
+
+    private fun handleOpenAppSettings(result: MethodChannel.Result) {
+        try {
+            val intent = Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${appContext.packageName}")
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(intent)
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("SETTINGS_ERROR", e.message, null)
+        }
     }
 
     private fun handleOpenHotspotSettings(result: MethodChannel.Result) {
@@ -400,12 +459,13 @@ class HotspotBridge(private val activity: Activity) :
         unregisterNsdInternal()
 
         val serviceInfo = NsdServiceInfo().apply {
-            serviceName = "KP_${roomCode}_$roomName"
+            // Keep NSD serviceName short ASCII (<=63 bytes) even when roomName is Malayalam.
+            serviceName = "KP_$roomCode"
             serviceType = NSD_SERVICE_TYPE
             setPort(port)
             setAttribute("roomCode", roomCode)
-            setAttribute("roomName", roomName)
-            setAttribute("hostName", hostName)
+            setAttribute("roomName", roomName.take(30))
+            setAttribute("hostName", hostName.take(24))
             setAttribute("playerCount", playerCount.toString())
             setAttribute("maxPlayers", maxPlayers.toString())
         }

@@ -119,6 +119,18 @@ class HotspotManager {
     } catch (_) {}
   }
 
+  Future<void> openLocationSettings() async {
+    try {
+      await _channel.invokeMethod<void>('openLocationSettings');
+    } catch (_) {}
+  }
+
+  Future<void> openAppSettings() async {
+    try {
+      await _channel.invokeMethod<void>('openAppSettings');
+    } catch (_) {}
+  }
+
   Future<void> acquireMulticastLock() async {
     try {
       await _channel.invokeMethod<void>('acquireMulticastLock');

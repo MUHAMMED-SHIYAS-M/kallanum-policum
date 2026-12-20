@@ -70,7 +70,15 @@ class AppStrings {
   String get hotspotSetupTitle => isMl ? 'ഓഫ്‌ലൈൻ വൈ-ഫൈ ഹോട്ട്‌സ്‌പോട്ട്' : 'Offline Wi-Fi Hotspot';
   String get startLocalHotspot => isMl ? 'ലോക്കൽ ഹോട്ട്‌സ്‌പോട്ട് ഓൺ ചെയ്യുക' : 'Start Local-Only Hotspot';
   String get stopLocalHotspot => isMl ? 'ഹോട്ട്‌സ്‌പോട്ട് നിർത്തുക' : 'Stop Hotspot';
-  String get openPhoneHotspot => isMl ? 'ഫോൺ ഹോട്ട്‌സ്‌പോട്ട് സെറ്റിംഗ്സ്' : 'Phone Hotspot Settings';
+  String get openPhoneHotspot =>
+      isMl ? 'ഫോൺ ഹോട്ട്‌സ്‌പോട്ട് സെറ്റിംഗ്സ്' : 'Phone Hotspot Settings';
+  String get openAppSettingsBtn =>
+      isMl ? 'ആപ്പ് അനുമതികൾ തുറക്കുക' : 'Open App Settings';
+  String get enableLocationBtn =>
+      isMl ? 'ലൊക്കേഷൻ ഓൺ ചെയ്യുക' : 'Turn On Location';
+  String get cameraPermissionError => isMl
+      ? 'QR സ്കാൻ ചെയ്യാൻ കാമറ അനുമതി ആവശ്യമാണ്.'
+      : 'Camera permission is required to scan the Host QR code.';
   String get hotspotActive => isMl ? 'ഹോട്ട്‌സ്‌പോട്ട് സജീവമാണ്' : 'Hotspot Active';
   String get hotspotInstructions => isMl
       ? 'മറ്റ് കളിക്കാർ നിങ്ങളുടെ ഫോണിന്റെ വൈ-ഫൈ ഹോട്ട്‌സ്‌പോട്ടുമായി കണക്റ്റ് ചെയ്യണം. ഇന്റർനെറ്റോ മൊബൈൽ ഡാറ്റയോ ആവശ്യമില്ല.'
