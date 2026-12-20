@@ -35,7 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Run unit & widget tests
-        run: flutter test
+        run: flutter test -r expanded
 
       - name: Configure release signing (if secret provided)
         env:

@@ -213,7 +213,6 @@ class GameSessionNotifier extends StateNotifier<GameSessionState> {
   }) async {
     await leaveOrCloseRoom();
 
-    await HotspotManager.instance.requestPermissions();
     final ip = await HotspotManager.instance.getLocalIpAddress() ?? '192.168.43.1';
     final hotspotStatus = await HotspotManager.instance.getHotspotStatus();
 
@@ -352,7 +351,6 @@ class GameSessionNotifier extends StateNotifier<GameSessionState> {
 
   /// Starts scanning for nearby hosted rooms over NSD + UDP broadcast.
   Future<void> startRoomDiscovery() async {
-    await HotspotManager.instance.requestPermissions();
     await _discoverySub?.cancel();
     _discoverySub = _discovery.roomsStream.listen((rooms) {
       state = state.copyWith(discoveredRooms: rooms);

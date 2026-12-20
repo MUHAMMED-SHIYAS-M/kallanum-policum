@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../core/constants/app_constants.dart';
 import '../models/game_role.dart';
@@ -82,32 +83,50 @@ class HostServer {
     final session = _ClientSession(socket);
     _sessions[socket] = session;
 
-    session.subscription = _boundedLines(socket).listen(
-      (line) => _handleMessage(session, line),
-      onError: (_) => _closeSession(session),
-      onDone: () => _closeSession(session),
-      cancelOnError: true,
-    );
+    session.subscription = socket
+        .transform(_boundedLineTransformer())
+        .listen(
+          (line) => _handleMessage(session, line),
+          onError: (_) => _closeSession(session),
+          onDone: () => _closeSession(session),
+          cancelOnError: true,
+        );
   }
 
-  Stream<String> _boundedLines(Socket socket) async* {
+  StreamTransformer<Uint8List, String> _boundedLineTransformer() {
     final buffer = <int>[];
-    await for (final chunk in socket) {
-      for (final byte in chunk) {
-        if (byte == 0x0A) {
-          yield utf8.decode(buffer, allowMalformed: false);
-          buffer.clear();
-        } else if (byte != 0x0D) {
-          buffer.add(byte);
-          if (buffer.length > maxLineBytes) {
-            throw const FormatException('Incoming message exceeds max size');
+    return StreamTransformer<Uint8List, String>.fromHandlers(
+      handleData: (chunk, sink) {
+        for (final byte in chunk) {
+          if (byte == 0x0A) {
+            try {
+              sink.add(utf8.decode(buffer, allowMalformed: false));
+            } catch (e, st) {
+              sink.addError(e, st);
+              return;
+            }
+            buffer.clear();
+          } else if (byte != 0x0D) {
+            buffer.add(byte);
+            if (buffer.length > maxLineBytes) {
+              sink.addError(
+                const FormatException('Incoming message exceeds max size'),
+              );
+              return;
+            }
           }
         }
-      }
-    }
-    if (buffer.isNotEmpty) {
-      yield utf8.decode(buffer, allowMalformed: false);
-    }
+      },
+      handleDone: (sink) {
+        if (buffer.isNotEmpty) {
+          try {
+            sink.add(utf8.decode(buffer, allowMalformed: false));
+          } catch (_) {}
+          buffer.clear();
+        }
+        sink.close();
+      },
+    );
   }
 
   String _sanitizePlayerName(String raw) {
@@ -259,10 +278,10 @@ class HostServer {
   Future<void> stop() async {
     broadcastRoomClosed();
     for (final session in _sessions.values.toList()) {
-      await session.subscription?.cancel();
       try {
         session.socket.destroy();
       } catch (_) {}
+      await session.subscription?.cancel();
     }
     _sessions.clear();
     _playerTokens.clear();
